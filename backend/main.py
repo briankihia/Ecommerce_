@@ -25,9 +25,19 @@ app = FastAPI(
 )
 
 # 2. CORS configuration
+allow_origins = []
+allow_origin_regex = None
+
+if "*" in settings.ALLOWED_ORIGINS:
+    # To support allow_credentials=True with wildcard, we use a regex pattern
+    allow_origin_regex = r"https?://.*"
+else:
+    allow_origins = settings.ALLOWED_ORIGINS
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.ALLOWED_ORIGINS,
+    allow_origins=allow_origins,
+    allow_origin_regex=allow_origin_regex,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

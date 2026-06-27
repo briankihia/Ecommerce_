@@ -17,7 +17,7 @@ class Settings:
     API_V1_STR: str = "/api"
     
     ALLOWED_ORIGINS: list = [
-        origin.strip() for origin in os.environ.get(
+        origin.strip().rstrip("/") for origin in os.environ.get(
             "ALLOWED_ORIGINS",
             "http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000"
         ).split(",")
