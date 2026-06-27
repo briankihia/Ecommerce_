@@ -29,6 +29,15 @@ body {
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  height: 100vh;
+  overflow: hidden;
+}
+
+#root {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
 
 /* Hide screen reader elements */
@@ -211,9 +220,13 @@ body {
 .layout {
   display: flex;
   gap: 0;
+  width: 100%;
   max-width: 1200px;
   margin: 0 auto;
   padding: 0;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
 }
 
 /* Sidebar filter menu */
@@ -223,7 +236,8 @@ body {
   padding: 16px;
   border-right: 1px solid var(--border);
   background: var(--surface-1);
-  min-height: calc(100vh - 100px);
+  height: 100%;
+  overflow-y: auto;
 }
 
 .sidebar h4 {
@@ -287,7 +301,8 @@ body {
 .main {
   flex: 1;
   padding: 16px;
-  overflow: hidden;
+  overflow-y: auto;
+  height: 100%;
 }
 
 .featured-banner {
@@ -836,7 +851,9 @@ body {
 /* Jiji Admin shell and layout styles */
 .admin-shell {
   display: flex;
-  min-height: 100vh;
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden;
   background: var(--surface-0);
   font-family: var(--font-sans);
 }
@@ -849,7 +866,8 @@ body {
   flex-direction: column;
   padding: 0;
   border-right: none;
-  min-height: 100vh;
+  height: 100%;
+  overflow-y: auto;
 }
 
 .admin-s-logo {
@@ -977,7 +995,7 @@ body {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  min-height: 100vh;
+  height: 100%;
 }
 
 .admin-topbar {
