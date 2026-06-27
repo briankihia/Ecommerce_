@@ -5,7 +5,7 @@ from fastapi.staticfiles import StaticFiles
 import uvicorn
 
 from app.config import settings
-from app.routers import listings, auth, upload, orders
+from app.routers import listings, auth, upload, orders, categories
 from app.db.session import SessionLocal
 from app.db.init_db import init_db
 
@@ -66,6 +66,11 @@ app.include_router(
     orders.router,
     prefix=f"{settings.API_V1_STR}/orders",
     tags=["orders"]
+)
+app.include_router(
+    categories.router,
+    prefix=f"{settings.API_V1_STR}/categories",
+    tags=["categories"]
 )
 
 @app.get("/")

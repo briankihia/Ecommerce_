@@ -3,9 +3,10 @@ import React from "react";
 interface CategoryBarProps {
   activeCategory: string;
   setActiveCategory: (category: string) => void;
+  categories?: string[];
 }
 
-const CATEGORIES = [
+const DEFAULT_CATEGORIES = [
   "All",
   "Phones & Tablets",
   "Electronics",
@@ -21,10 +22,13 @@ const CATEGORIES = [
 export const CategoryBar: React.FC<CategoryBarProps> = ({
   activeCategory,
   setActiveCategory,
+  categories,
 }) => {
+  const displayCategories = categories || DEFAULT_CATEGORIES;
+
   return (
     <div className="cats">
-      {CATEGORIES.map((cat) => (
+      {displayCategories.map((cat) => (
         <a
           key={cat}
           className={activeCategory === cat ? "active" : ""}
@@ -36,4 +40,4 @@ export const CategoryBar: React.FC<CategoryBarProps> = ({
     </div>
   );
 };
-export { CATEGORIES };
+export { DEFAULT_CATEGORIES as CATEGORIES };

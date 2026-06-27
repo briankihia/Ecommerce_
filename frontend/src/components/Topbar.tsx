@@ -10,6 +10,8 @@ interface TopbarProps {
   onSignInClick: () => void;
   onSignOutClick: () => void;
   onMyOrdersClick: () => void;
+  isAdmin?: boolean;
+  onAdminPanelClick?: () => void;
 }
 
 export const Topbar: React.FC<TopbarProps> = ({
@@ -22,6 +24,8 @@ export const Topbar: React.FC<TopbarProps> = ({
   onSignInClick,
   onSignOutClick,
   onMyOrdersClick,
+  isAdmin = false,
+  onAdminPanelClick,
 }) => {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -67,6 +71,11 @@ export const Topbar: React.FC<TopbarProps> = ({
               <i className="ti ti-user-check" style={{ color: "var(--brand)", fontSize: "16px" }}></i>
               {userEmail.split("@")[0]}
             </span>
+            {isAdmin && onAdminPanelClick && (
+              <a onClick={onAdminPanelClick} style={{ cursor: "pointer", fontWeight: 700, color: "var(--brand)", display: "flex", alignItems: "center", gap: "4px" }}>
+                <i className="ti ti-settings" aria-hidden="true"></i> Dashboard
+              </a>
+            )}
             <a onClick={onMyOrdersClick} style={{ cursor: "pointer", fontWeight: 600, display: "flex", alignItems: "center", gap: "4px" }}>
               <i className="ti ti-package" aria-hidden="true"></i> My Orders
             </a>

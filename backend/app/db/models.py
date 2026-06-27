@@ -44,3 +44,10 @@ class Order(Base):
     status = Column(String, default="Pending", nullable=False)  # Pending, Dispatched, Delivered, Cancelled
     user_email = Column(String, nullable=True)
     created_at = Column(DateTime, default=datetime.datetime.utcnow)
+
+class Category(Base):
+    __tablename__ = "categories"
+
+    name = Column(String, primary_key=True, index=True)
+    emoji = Column(String, nullable=False)
+    active = Column(Boolean, default=True, nullable=False)
