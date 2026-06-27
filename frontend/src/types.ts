@@ -50,3 +50,9 @@ export interface Order {
   listing_title?: string;
   listing_emoji?: string;
 }
+
+export interface Category {
+  name: string;
+  emoji: string;
+  active: boolean;
+}

@@ -52,75 +52,93 @@ export const MyOrdersModal: React.FC<MyOrdersModalProps> = ({
     }
   }, [isOpen, userToken]);
 
+  const handleCancelClick = async (orderId: number) => {
+    if (!window.confirm("Are you sure you want to cancel this order?")) return;
+    try {
+      const response = await fetch(`${API_URL}/api/orders/${orderId}/cancel`, {
+        method: "PUT",
+        headers: {
+          "Authorization": `Bearer ${userToken}`,
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to cancel order");
+      }
+
+      // Optimistically remove the order from the customer's view
+      setOrders((prev) => prev.filter((o) => o.id !== orderId));
+    } catch (err: any) {
+      alert(err.message || "Failed to cancel order");
+    }
+  };
+
   if (!isOpen) return null;
 
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case "Delivered":
+  const getStatusBadge = (statusStr: string) => {
+    switch (statusStr) {
+      case "Pending":
         return (
           <span
             style={{
+              fontSize: "11px",
               padding: "4px 8px",
               borderRadius: "4px",
-              fontSize: "11px",
               fontWeight: 600,
-              background: "#e8f5ee",
-              color: "#145f38",
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "4px",
+              backgroundColor: "#fef3c7",
+              color: "#d97706",
             }}
           >
-            ✓ Fulfilled (Delivered)
+            Pending Fulfillment
           </span>
         );
       case "Dispatched":
         return (
           <span
             style={{
+              fontSize: "11px",
               padding: "4px 8px",
               borderRadius: "4px",
-              fontSize: "11px",
               fontWeight: 600,
-              background: "#e0f2fe",
-              color: "#0369a1",
+              backgroundColor: "#dbeafe",
+              color: "#2563eb",
             }}
           >
             Dispatched (In Transit)
           </span>
         );
-      case "Pending":
+      case "Delivered":
         return (
           <span
             style={{
+              fontSize: "11px",
               padding: "4px 8px",
               borderRadius: "4px",
-              fontSize: "11px",
               fontWeight: 600,
-              background: "#fef3c7",
-              color: "#92400e",
+              backgroundColor: "#d1fae5",
+              color: "#059669",
             }}
           >
-            Pending Fulfillment
+            ✓ Fulfilled (Delivered)
           </span>
         );
       case "Cancelled":
         return (
           <span
             style={{
+              fontSize: "11px",
               padding: "4px 8px",
               borderRadius: "4px",
-              fontSize: "11px",
               fontWeight: 600,
-              background: "#fee2e2",
-              color: "#991b1b",
+              backgroundColor: "#fee2e2",
+              color: "#dc2626",
             }}
           >
             Cancelled
           </span>
         );
       default:
-        return <span>{status}</span>;
+        return null;
     }
   };
 
@@ -129,25 +147,48 @@ export const MyOrdersModal: React.FC<MyOrdersModalProps> = ({
       <div
         className="modal-content"
         onClick={(e) => e.stopPropagation()}
-        style={{ maxWidth: "560px", padding: "28px" }}
+        style={{ maxWidth: "420px", padding: "28px" }}
       >
         <div className="modal-header" style={{ marginBottom: "16px", borderBottom: "none", paddingBottom: 0 }}>
           <h3 className="modal-title" style={{ fontSize: "18px", fontWeight: 700 }}>
-            My Orders Queue
+            My Orders Log
           </h3>
           <button className="modal-close" onClick={onClose} aria-label="Close modal">
             <i className="ti ti-x" aria-hidden="true"></i>
           </button>
         </div>
 
-        {isLoading ? (
-          <div style={{ textAlign: "center", padding: "30px 0" }}>
-            <i className="ti ti-loader ti-spin" style={{ fontSize: "28px", animation: "spin 1s linear infinite", display: "inline-block" }}></i>
-            <p style={{ fontSize: "12px", color: "var(--text-secondary)", marginTop: "8px" }}>Loading your orders...</p>
+        {errorMsg && (
+          <div
+            style={{
+              backgroundColor: "#fee2e2",
+              color: "#991b1b",
+              fontSize: "12px",
+              padding: "10px 12px",
+              borderRadius: "6px",
+              marginBottom: "14px",
+              fontWeight: 500,
+              border: "0.5px solid #fecaca",
+            }}
+          >
+            ⚠ {errorMsg}
           </div>
-        ) : errorMsg ? (
-          <div style={{ padding: "16px", backgroundColor: "#fee2e2", color: "#991b1b", fontSize: "13px", borderRadius: "6px" }}>
-            {errorMsg}
+        )}
+
+        {isLoading ? (
+          <div style={{ textAlign: "center", padding: "40px 0" }}>
+            <div
+              style={{
+                width: "24px",
+                height: "24px",
+                border: "3px solid #1a7f4b",
+                borderTopColor: "transparent",
+                borderRadius: "50%",
+                animation: "spin 0.8s linear infinite",
+                margin: "0 auto 10px auto",
+              }}
+            ></div>
+            <p style={{ fontSize: "12px", color: "var(--text-secondary)" }}>Fetching orders...</p>
           </div>
         ) : orders.length === 0 ? (
           <div style={{ textAlign: "center", padding: "40px 0", color: "var(--text-muted)" }}>
@@ -214,11 +255,36 @@ export const MyOrdersModal: React.FC<MyOrdersModalProps> = ({
                     fontSize: "11px",
                     color: "var(--text-muted)",
                     borderTop: "0.5px solid var(--border)",
-                    paddingTop: "6px",
-                    textAlign: "right",
+                    paddingTop: "10px",
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
                   }}
                 >
-                  Placed on {new Date(order.created_at).toLocaleDateString()}
+                  <span>Placed on {new Date(order.created_at).toLocaleDateString()}</span>
+                  {order.status !== "Delivered" && (
+                    <button
+                      onClick={() => handleCancelClick(order.id)}
+                      style={{
+                        padding: "4px 8px",
+                        fontSize: "11px",
+                        background: "#fff",
+                        border: "1px solid #ef4444",
+                        color: "#ef4444",
+                        borderRadius: "4px",
+                        cursor: "pointer",
+                        fontWeight: 600,
+                      }}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.background = "#fee2e2";
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.background = "#fff";
+                      }}
+                    >
+                      Cancel Order
+                    </button>
+                  )}
                 </div>
               </div>
             ))}

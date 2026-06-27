@@ -55,7 +55,11 @@ def get_my_orders(
     db: Session = Depends(get_db),
     current_user = Depends(get_current_user)
 ):
-    orders = db.query(Order).filter(Order.user_email == current_user.email).order_by(Order.created_at.desc()).all()
+    # Retrieve orders belonging to the user that are NOT cancelled
+    orders = db.query(Order).filter(
+        Order.user_email == current_user.email,
+        Order.status != "Cancelled"
+    ).order_by(Order.created_at.desc()).all()
     
     result = []
     for order in orders:
@@ -75,6 +79,45 @@ def get_my_orders(
         ))
             
     return result
+
+@router.put("/{order_id}/cancel", response_model=OrderSchema, status_code=status.HTTP_200_OK)
+def cancel_my_order(
+    order_id: int,
+    db: Session = Depends(get_db),
+    current_user = Depends(get_current_user)
+):
+    db_order = db.query(Order).filter(Order.id == order_id).first()
+    if not db_order:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Order with ID {order_id} not found"
+        )
+        
+    # Verify order owner
+    if db_order.user_email != current_user.email:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You are only authorized to cancel your own checkout orders."
+        )
+        
+    db_order.status = "Cancelled"
+    db.commit()
+    db.refresh(db_order)
+    
+    listing = db.query(Listing).filter(Listing.id == db_order.listing_id).first()
+    return OrderSchema(
+        id=db_order.id,
+        listing_id=db_order.listing_id,
+        customer_name=db_order.customer_name,
+        customer_phone=db_order.customer_phone,
+        delivery_address=db_order.delivery_address,
+        delivery_notes=db_order.delivery_notes or "",
+        status=db_order.status,
+        user_email=db_order.user_email,
+        created_at=db_order.created_at,
+        listing_title=listing.title if listing else None,
+        listing_emoji=listing.emoji if listing else None
+    )
 
 @router.get("", response_model=List[OrderSchema], status_code=status.HTTP_200_OK)
 def get_orders(

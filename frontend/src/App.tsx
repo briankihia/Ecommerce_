@@ -12,7 +12,7 @@ import { OrderPlacementModal } from "./components/OrderPlacementModal";
 import { UserAuthModal } from "./components/UserAuthModal";
 import { MyOrdersModal } from "./components/MyOrdersModal";
 import { initialListings } from "./mockData";
-import type { Listing, FilterState, Order } from "./types";
+import type { Listing, FilterState, Order, Category } from "./types";
 
 const ITEMS_PER_PAGE = 6;
 const API_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
@@ -38,6 +38,9 @@ function App() {
 
   // Orders states (cash-on-delivery)
   const [orders, setOrders] = useState<Order[]>([]);
+
+  // Dynamic categories state from database
+  const [dbCategories, setDbCategories] = useState<Category[]>([]);
 
   // Search parameters
   const [searchQuery, setSearchQuery] = useState("");
@@ -101,15 +104,23 @@ function App() {
     ]);
   };
 
-  const handleLoginSuccess = (newToken: string) => {
+  const handleLoginSuccess = (newToken: string, email: string = "admin@market.co.ke") => {
     localStorage.setItem("admin_token", newToken);
+    localStorage.setItem("user_token", newToken);
+    localStorage.setItem("user_email", email);
     setToken(newToken);
+    setUserToken(newToken);
+    setUserEmail(email);
     setView("admin");
   };
 
   const handleLogout = () => {
     localStorage.removeItem("admin_token");
+    localStorage.removeItem("user_token");
+    localStorage.removeItem("user_email");
     setToken(null);
+    setUserToken(null);
+    setUserEmail(null);
     setView("market");
   };
 
@@ -127,7 +138,7 @@ function App() {
         const profile = await response.json();
         // 2. If the user role is admin, redirect to Admin view immediately
         if (profile.role === "admin") {
-          handleLoginSuccess(newToken);
+          handleLoginSuccess(newToken, email);
           addActivity(`Admin user <strong>${email.split("@")[0]}</strong> signed in (redirected to dashboard)`, "#1a7f4b");
           return;
         }
@@ -150,11 +161,14 @@ function App() {
   };
 
   const handleUserSignOut = () => {
+    localStorage.removeItem("admin_token");
     localStorage.removeItem("user_token");
     localStorage.removeItem("user_email");
+    setToken(null);
     setUserToken(null);
     setUserEmail(null);
-    addActivity("Logged out of customer session", "#64748b");
+    setView("market");
+    addActivity("Logged out of session", "#64748b");
   };
 
   // Toggle body theme overrides on view changes
@@ -165,6 +179,33 @@ function App() {
       document.body.classList.remove("admin-theme");
     }
   }, [view, token]);
+
+  // Fetch Categories from Database
+  useEffect(() => {
+    const fetchCategories = async () => {
+      try {
+        const response = await fetch(`${API_URL}/api/categories`);
+        if (response.ok) {
+          const data = await response.json();
+          setDbCategories(data);
+        }
+      } catch (err) {
+        console.warn("Failed to fetch categories from backend, running on local fallback:", err);
+      }
+    };
+    fetchCategories();
+  }, [view]);
+
+  // Memoize storefront category names (active only)
+  const storefrontCategoryNames = useMemo(() => {
+    if (dbCategories.length > 0) {
+      const activeNames = dbCategories
+        .filter((cat) => cat.active)
+        .map((cat) => cat.name);
+      return ["All", ...activeNames];
+    }
+    return undefined;
+  }, [dbCategories]);
 
   // Fetch Listings from Supabase Backend API (with fallback)
   useEffect(() => {
@@ -595,6 +636,8 @@ function App() {
         onSignInClick={() => setIsAuthModalOpen(true)}
         onSignOutClick={handleUserSignOut}
         onMyOrdersClick={() => setIsMyOrdersOpen(true)}
+        isAdmin={!!token}
+        onAdminPanelClick={() => setView("admin")}
       />
 
       {/* Categories Horizontal Menu */}
@@ -604,6 +647,7 @@ function App() {
           setActiveCategory(cat);
           setCurrentPage(1);
         }}
+        categories={storefrontCategoryNames}
       />
 
       {/* Layout Content Grid */}

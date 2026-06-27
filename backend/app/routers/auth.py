@@ -2,6 +2,7 @@ from datetime import timedelta
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from pydantic import BaseModel
+from typing import List
 from google.oauth2 import id_token
 from google.auth.transport import requests as google_requests
 
@@ -144,3 +145,36 @@ def google_login(request_data: GoogleLoginRequest, db: Session = Depends(get_db)
 @router.get("/me", response_model=UserResponse)
 def get_me(current_user: User = Depends(security.get_current_user)):
     return current_user
+
+@router.get("/users", response_model=List[UserResponse])
+def get_all_users(
+    db: Session = Depends(get_db),
+    current_admin = Depends(security.get_current_admin)
+):
+    # Returns all users in the system
+    return db.query(User).order_by(User.created_at.desc()).all()
+
+@router.put("/users/{user_id}/toggle", response_model=UserResponse)
+def toggle_user_status(
+    user_id: int,
+    db: Session = Depends(get_db),
+    current_admin = Depends(security.get_current_admin)
+):
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"User with ID {user_id} not found"
+        )
+        
+    # Prevent self-suspension
+    if user.email == current_admin.email:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="You cannot suspend your own admin account"
+        )
+        
+    user.status = "suspended" if user.status == "active" else "active"
+    db.commit()
+    db.refresh(user)
+    return user

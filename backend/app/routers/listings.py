@@ -4,7 +4,7 @@ from sqlalchemy import or_
 from typing import List, Optional
 
 from app.db.session import get_db
-from app.db.models import Listing as DBListing
+from app.db.models import Listing as DBListing, Category
 from app.models import Listing, ListingCreate
 from app.core.security import get_current_admin
 
@@ -29,6 +29,10 @@ def get_listings(
     # 1. Status Filter
     if status_filter and status_filter.lower() != "all":
         query = query.filter(DBListing.status == status_filter.lower())
+        if status_filter.lower() == "active":
+            active_cats = db.query(Category.name).filter(Category.active == True).all()
+            active_cat_names = [c[0] for c in active_cats]
+            query = query.filter(DBListing.category.in_(active_cat_names))
 
     # 2. Search Query
     if q and q.strip():

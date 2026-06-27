@@ -1,7 +1,7 @@
 from sqlalchemy.orm import Session
 
 from app.db.session import engine, Base
-from app.db.models import User, Listing
+from app.db.models import User, Listing, Category
 from app.database import listings_db
 from app.core.security import get_password_hash
 
@@ -49,3 +49,27 @@ def init_db(db: Session):
             db.add(db_listing)
         db.commit()
         print(f"Seeded {len(listings_db)} initial listings to Supabase PostgreSQL.")
+
+    # 4. Seed Default Categories if table is empty
+    categories_count = db.query(Category).count()
+    if categories_count == 0:
+        default_categories = [
+            {"name": "Phones & Tablets", "emoji": "📱", "active": True},
+            {"name": "Electronics", "emoji": "💻", "active": True},
+            {"name": "Cars", "emoji": "🚗", "active": True},
+            {"name": "Property", "emoji": "🏠", "active": True},
+            {"name": "Furniture", "emoji": "🛋️", "active": True},
+            {"name": "Fashion", "emoji": "👕", "active": True},
+            {"name": "Jobs", "emoji": "💼", "active": True},
+            {"name": "Services", "emoji": "🛠️", "active": True},
+            {"name": "Agriculture", "emoji": "🌾", "active": True},
+        ]
+        for cat in default_categories:
+            db_cat = Category(
+                name=cat["name"],
+                emoji=cat["emoji"],
+                active=cat["active"]
+            )
+            db.add(db_cat)
+        db.commit()
+        print("Seeded default categories to Supabase PostgreSQL.")

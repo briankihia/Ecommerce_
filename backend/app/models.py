@@ -50,3 +50,18 @@ class Order(OrderBase):
     model_config = {
         "from_attributes": True
     }
+
+class CategoryBase(BaseModel):
+    name: str = Field(..., description="Category name, e.g. Phones & Tablets")
+    emoji: str = Field(..., description="Emoji representing category")
+    active: bool = Field(default=True, description="Active status of category")
+
+class CategoryCreate(CategoryBase):
+    pass
+
+class Category(CategoryBase):
+    pass
+
+    model_config = {
+        "from_attributes": True
+    }

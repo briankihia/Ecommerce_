@@ -1,5 +1,5 @@
-import React, { useState, useMemo } from "react";
-import type { Listing, Order } from "../types";
+import React, { useState, useMemo, useEffect } from "react";
+import type { Listing, Order, Category } from "../types";
 
 interface AdminDashboardProps {
   listings: Listing[];
@@ -13,14 +13,9 @@ interface AdminDashboardProps {
   onUpdateOrderStatus: (id: number, status: string) => void;
 }
 
-interface MockUser {
-  id: string;
-  name: string;
-  role: string;
-  joined: string;
-  listingsCount: number;
-  status: "Active" | "Suspended";
-}
+const API_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
+
+
 
 interface MockReport {
   id: string;
@@ -32,11 +27,7 @@ interface MockReport {
   time: string;
 }
 
-interface MockCategory {
-  name: string;
-  emoji: string;
-  active: boolean;
-}
+
 
 export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   listings,
@@ -56,14 +47,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   // ---- Mock States (Local admin controls) ----
   
   // 1. Users
-  const [users, setUsers] = useState<MockUser[]>([
-    { id: "101", name: "James M.", role: "Individual Seller", joined: "2 weeks ago", listingsCount: 6, status: "Active" },
-    { id: "102", name: "AutoHub KE", role: "Verified Dealer Shop", joined: "1 month ago", listingsCount: 14, status: "Active" },
-    { id: "103", name: "PropDesk", role: "Verified Agent Shop", joined: "3 months ago", listingsCount: 12, status: "Active" },
-    { id: "104", name: "FashionKe", role: "Individual Seller", joined: "3 days ago", listingsCount: 2, status: "Active" },
-    { id: "105", name: "BikeWorld", role: "Dealer Shop", joined: "5 days ago", listingsCount: 9, status: "Suspended" },
-    { id: "106", name: "TechResale", role: "Verified Shop", joined: "10 days ago", listingsCount: 11, status: "Active" },
-  ]);
+  const [users, setUsers] = useState<any[]>([]);
 
   // 2. Mock Reports
   const [reports, setReports] = useState<MockReport[]>([
@@ -73,7 +57,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   ]);
 
   // 3. Categories Management
-  const [categories, setCategories] = useState<MockCategory[]>([
+  const [categories, setCategories] = useState<Category[]>([
     { name: "Phones & Tablets", emoji: "📱", active: true },
     { name: "Electronics", emoji: "💻", active: true },
     { name: "Cars", emoji: "🚗", active: true },
@@ -84,6 +68,50 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     { name: "Services", emoji: "🛠️", active: true },
     { name: "Agriculture", emoji: "🌾", active: true },
   ]);
+
+  // Load categories from database API
+  useEffect(() => {
+    const fetchCategories = async () => {
+      try {
+        const response = await fetch(`${API_URL}/api/categories`);
+        if (response.ok) {
+          const data = await response.json();
+          setCategories(data);
+        }
+      } catch (err) {
+        console.error("Failed to load admin categories:", err);
+      }
+    };
+    fetchCategories();
+  }, []);
+
+  // Fetch real users from backend API
+  useEffect(() => {
+    const fetchUsers = async () => {
+      try {
+        const response = await fetch(`${API_URL}/api/auth/users`, {
+          headers: {
+            "Authorization": `Bearer ${token}`,
+          },
+        });
+        if (response.ok) {
+          const data = await response.json();
+          const mappedUsers = data.map((u: any) => ({
+            id: u.id.toString(),
+            name: u.email,
+            role: u.role === "admin" ? "System Administrator" : "Regular customer",
+            joined: new Date(u.created_at).toLocaleDateString(),
+            listingsCount: listings.filter((l: any) => l.seller.toLowerCase() === u.email.toLowerCase() || l.seller.toLowerCase().startsWith(u.email.split("@")[0].toLowerCase())).length,
+            status: u.status === "active" ? "Active" : "Suspended"
+          }));
+          setUsers(mappedUsers);
+        }
+      } catch (err) {
+        console.error("Failed to load backend users:", err);
+      }
+    };
+    fetchUsers();
+  }, [listings, token]);
 
   // 4. System Settings
   const [settings, setSettings] = useState({
@@ -190,23 +218,62 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   };
 
   // Toggle user status
-  const toggleUserStatus = (userId: string) => {
+  const toggleUserStatus = async (userId: string) => {
+    const targetUser = users.find((u) => u.id === userId);
+    if (!targetUser) return;
+    
+    const nextStatus = targetUser.status === "Active" ? "Suspended" : "Active";
+    
+    // Optimistic toggle
     setUsers((prev) =>
-      prev.map((u) => {
-        if (u.id === userId) {
-          const nextStatus = u.status === "Active" ? "Suspended" : "Active";
-          return { ...u, status: nextStatus };
-        }
-        return u;
-      })
+      prev.map((u) => (u.id === userId ? { ...u, status: nextStatus } : u))
     );
+
+    try {
+      const response = await fetch(`${API_URL}/api/auth/users/${userId}/toggle`, {
+        method: "PUT",
+        headers: {
+          "Authorization": `Bearer ${token}`,
+        },
+      });
+
+      if (!response.ok) {
+        const errData = await response.json();
+        throw new Error(errData.detail || "Failed to update account status");
+      }
+    } catch (err: any) {
+      alert(err.message || "Failed to update account status");
+      // Revert toggle
+      setUsers((prev) =>
+        prev.map((u) => (u.id === userId ? { ...u, status: targetUser.status } : u))
+      );
+    }
   };
 
   // Toggle Category
-  const toggleCategoryStatus = (catName: string) => {
+  const toggleCategoryStatus = async (catName: string) => {
+    // Optimistically toggle state in UI
     setCategories((prev) =>
       prev.map((c) => (c.name === catName ? { ...c, active: !c.active } : c))
     );
+
+    try {
+      const response = await fetch(`${API_URL}/api/categories/${encodeURIComponent(catName)}/toggle`, {
+        method: "PUT",
+        headers: {
+          "Authorization": `Bearer ${token}`,
+        },
+      });
+      if (!response.ok) {
+        throw new Error("Failed to toggle category on backend");
+      }
+    } catch (err) {
+      console.error("Failed to toggle category active status:", err);
+      // Revert UI toggle on error
+      setCategories((prev) =>
+        prev.map((c) => (c.name === catName ? { ...c, active: !c.active } : c))
+      );
+    }
   };
 
   const handleSaveSettings = (e: React.FormEvent) => {
