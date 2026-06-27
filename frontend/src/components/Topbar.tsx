@@ -90,9 +90,11 @@ export const Topbar: React.FC<TopbarProps> = ({
         )}
       </div>
 
-      <button className="post-btn" onClick={onPostClick}>
-        + Post ad ↗
-      </button>
+      {isAdmin && (
+        <button className="post-btn" onClick={onPostClick}>
+          + Post ad ↗
+        </button>
+      )}
     </div>
   );
 };

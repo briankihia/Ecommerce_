@@ -5,7 +5,7 @@ from typing import List, Optional
 
 from app.db.session import get_db
 from app.db.models import Listing as DBListing, Category
-from app.models import Listing, ListingCreate
+from app.models import Listing, ListingCreate, ListingUpdate
 from app.core.security import get_current_admin
 
 router = APIRouter()
@@ -158,6 +158,29 @@ def update_listing_status(
         )
         
     db_listing.status = status_val
+    db.commit()
+    db.refresh(db_listing)
+    return db_listing
+
+@router.put("/{listing_id}", response_model=Listing, status_code=status.HTTP_200_OK)
+def update_listing_details(
+    listing_id: str,
+    listing_update: ListingUpdate,
+    db: Session = Depends(get_db),
+    current_admin = Depends(get_current_admin)
+):
+    db_listing = db.query(DBListing).filter(DBListing.id == listing_id).first()
+    if not db_listing:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Listing with ID {listing_id} not found"
+        )
+        
+    # Update fields that are provided in request body
+    update_data = listing_update.model_dump(exclude_unset=True)
+    for field, value in update_data.items():
+        setattr(db_listing, field, value)
+        
     db.commit()
     db.refresh(db_listing)
     return db_listing

@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect } from "react";
 import type { Listing, Order, Category } from "../types";
+import { PostAdModal } from "./PostAdModal";
 
 interface AdminDashboardProps {
   listings: Listing[];
@@ -11,6 +12,8 @@ interface AdminDashboardProps {
   onLogout: () => void;
   orders: Order[];
   onUpdateOrderStatus: (id: number, status: string) => void;
+  onAddListing: (newListing: Listing) => Promise<void>;
+  onEditListing: (updatedListing: Listing) => Promise<void>;
 }
 
 const API_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
@@ -39,10 +42,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   onLogout,
   orders,
   onUpdateOrderStatus,
+  onAddListing,
+  onEditListing,
 }) => {
   const [adminSearch, setAdminSearch] = useState("");
   const [activeTab, setActiveTab] = useState("Dashboard");
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isAddListingModalOpen, setIsAddListingModalOpen] = useState(false);
+  const [editingListing, setEditingListing] = useState<Listing | null>(null);
 
   // ---- Mock States (Local admin controls) ----
   
@@ -506,8 +513,27 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       case "Listings":
         return (
           <div className="admin-card">
-            <div className="admin-card-head">
+            <div className="admin-card-head" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <span className="admin-card-title">Manage Listings Catalog ({searchedListings.length})</span>
+              <button
+                className="btn btn-brand"
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "6px",
+                  padding: "8px 16px",
+                  fontSize: "12px",
+                  fontWeight: 600,
+                  backgroundColor: "var(--brand)",
+                  color: "#fff",
+                  border: "none",
+                  borderRadius: "6px",
+                  cursor: "pointer",
+                }}
+                onClick={() => setIsAddListingModalOpen(true)}
+              >
+                <i className="ti ti-plus" aria-hidden="true"></i> Add New Listing
+              </button>
             </div>
             
             <div className="admin-table-wrap">
@@ -546,6 +572,23 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       </td>
                       <td style={{ textAlign: "right" }}>
                         <div style={{ display: "flex", justifyContent: "flex-end", gap: "6px" }}>
+                          <button
+                            className="btn"
+                            style={{
+                              padding: "4px 8px",
+                              fontSize: "11px",
+                              backgroundColor: "#f3f4f6",
+                              color: "#374151",
+                              border: "none",
+                            }}
+                            onClick={() => {
+                              setEditingListing(listing);
+                              setIsAddListingModalOpen(true);
+                            }}
+                          >
+                            Edit
+                          </button>
+                          
                           <button
                             className="btn"
                             style={{
@@ -1206,6 +1249,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           {renderTabContent()}
         </div>
       </div>
+      <PostAdModal
+        isOpen={isAddListingModalOpen}
+        onClose={() => {
+          setIsAddListingModalOpen(false);
+          setEditingListing(null);
+        }}
+        onAddListing={onAddListing}
+        editingListing={editingListing}
+        onEditListing={onEditListing}
+      />
     </div>
   );
 };
