@@ -7,8 +7,12 @@ import { ListingGrid } from "./components/ListingGrid";
 import { PostAdModal } from "./components/PostAdModal";
 import { ListingDetailModal } from "./components/ListingDetailModal";
 import { AdminDashboard } from "./components/AdminDashboard";
+import { AdminLogin } from "./components/AdminLogin";
+import { OrderPlacementModal } from "./components/OrderPlacementModal";
+import { UserAuthModal } from "./components/UserAuthModal";
+import { MyOrdersModal } from "./components/MyOrdersModal";
 import { initialListings } from "./mockData";
-import type { Listing, FilterState } from "./types";
+import type { Listing, FilterState, Order } from "./types";
 
 const ITEMS_PER_PAGE = 6;
 const API_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
@@ -17,32 +21,42 @@ function App() {
   // Navigation view state: "market" | "admin"
   const [view, setView] = useState<"market" | "admin">("market");
 
-  // Local listings fallback state (initialized with mock data)
+  // Admin authentication state
+  const [token, setToken] = useState<string | null>(localStorage.getItem("admin_token"));
+
+  // Regular user session states
+  const [userToken, setUserToken] = useState<string | null>(localStorage.getItem("user_token"));
+  const [userEmail, setUserEmail] = useState<string | null>(localStorage.getItem("user_email"));
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  const [isMyOrdersOpen, setIsMyOrdersOpen] = useState(false);
+
+  // Listings catalog states
   const [listings, setListings] = useState<Listing[]>(initialListings);
-  
-  // Backend listings state
   const [backendListings, setBackendListings] = useState<Listing[]>([]);
   const [isBackendConnected, setIsBackendConnected] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
-  // Search parameters (query defaults to "iPhone 15" to match original UI state)
-  const [searchQuery, setSearchQuery] = useState("iPhone 15");
+  // Orders states (cash-on-delivery)
+  const [orders, setOrders] = useState<Order[]>([]);
+
+  // Search parameters
+  const [searchQuery, setSearchQuery] = useState("");
   const [searchLocation, setSearchLocation] = useState("All");
   
   // Category state
   const [activeCategory, setActiveCategory] = useState("All");
 
-  // Sidebar Filters (matching initial checked status in original HTML)
+  // Sidebar Filters
   const [filters, setFilters] = useState<FilterState>({
     conditions: {
-      New: true,
-      Used: true,
+      New: false,
+      Used: false,
       Refurb: false,
     },
     priceMin: "",
     priceMax: "",
     locations: {
-      Nairobi: true,
+      Nairobi: false,
       Mombasa: false,
       Kisumu: false,
       Nakuru: false,
@@ -58,7 +72,7 @@ function App() {
   const [sortBy, setSortBy] = useState("relevant");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
 
-  // Likes (saved item IDs)
+  // Likes
   const [likedIds, setLikedIds] = useState<Set<string>>(new Set());
 
   // Pagination
@@ -67,10 +81,14 @@ function App() {
   // Modals state
   const [isPostModalOpen, setIsPostModalOpen] = useState(false);
   const [selectedListing, setSelectedListing] = useState<Listing | null>(null);
+  
+  // Order checkout flow modal states
+  const [isOrderModalOpen, setIsOrderModalOpen] = useState(false);
+  const [orderTargetListing, setOrderTargetListing] = useState<Listing | null>(null);
 
-  // Recent activity logs state for Jiji Dashboard
+  // Recent activity logs state
   const [activities, setActivities] = useState<Array<{ color: string; text: string; time: string }>>([
-    { color: "#1a7f4b", text: "<strong>AutoHub KE</strong> posted a new car listing", time: "2 min ago" },
+    { color: "#1a7f4b", text: "<strong>AutoHub KE</strong> posted a new car ad", time: "2 min ago" },
     { color: "#e8441e", text: "Listing <strong>Fake iPhone 14</strong> was flagged by 3 users", time: "8 min ago" },
     { color: "#185fa5", text: "<strong>Jane W.</strong> upgraded to a featured ad", time: "22 min ago" },
     { color: "#1a7f4b", text: "<strong>PropDesk</strong> verified as a trusted seller", time: "1 hr ago" },
@@ -79,20 +97,76 @@ function App() {
   const addActivity = (text: string, color: string = "#1a7f4b") => {
     setActivities((prev) => [
       { color, text, time: "Just now" },
-      ...prev.slice(0, 10), // Keep log small
+      ...prev.slice(0, 10),
     ]);
   };
 
-  // Toggle admin stylesheet configurations on view change
+  const handleLoginSuccess = (newToken: string) => {
+    localStorage.setItem("admin_token", newToken);
+    setToken(newToken);
+    setView("admin");
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem("admin_token");
+    setToken(null);
+    setView("market");
+  };
+
+  // Regular user sign in / sign out handlers with Admin redirect triggers
+  const handleUserAuthSuccess = async (newToken: string, email: string) => {
+    try {
+      // 1. Fetch authenticated user profile to verify role
+      const response = await fetch(`${API_URL}/api/auth/me`, {
+        headers: {
+          "Authorization": `Bearer ${newToken}`,
+        },
+      });
+
+      if (response.ok) {
+        const profile = await response.json();
+        // 2. If the user role is admin, redirect to Admin view immediately
+        if (profile.role === "admin") {
+          handleLoginSuccess(newToken);
+          addActivity(`Admin user <strong>${email.split("@")[0]}</strong> signed in (redirected to dashboard)`, "#1a7f4b");
+          return;
+        }
+      }
+    } catch (err) {
+      console.error("Failed to check user profile role:", err);
+    }
+
+    // 3. Else, save customer token and continue
+    localStorage.setItem("user_token", newToken);
+    localStorage.setItem("user_email", email);
+    setUserToken(newToken);
+    setUserEmail(email);
+    addActivity(`Customer <strong>${email.split("@")[0]}</strong> signed in`, "#2a78d6");
+    
+    // Proceed to open order placement if we had a pending checkout selection
+    if (orderTargetListing) {
+      setIsOrderModalOpen(true);
+    }
+  };
+
+  const handleUserSignOut = () => {
+    localStorage.removeItem("user_token");
+    localStorage.removeItem("user_email");
+    setUserToken(null);
+    setUserEmail(null);
+    addActivity("Logged out of customer session", "#64748b");
+  };
+
+  // Toggle body theme overrides on view changes
   useEffect(() => {
-    if (view === "admin") {
+    if (view === "admin" && token) {
       document.body.classList.add("admin-theme");
     } else {
       document.body.classList.remove("admin-theme");
     }
-  }, [view]);
+  }, [view, token]);
 
-  // 2. Fetch Listings from Backend API (with fallback)
+  // Fetch Listings from Supabase Backend API (with fallback)
   useEffect(() => {
     const fetchListings = async () => {
       setIsLoading(true);
@@ -133,7 +207,7 @@ function App() {
         setBackendListings(data);
         setIsBackendConnected(true);
       } catch (err) {
-        console.warn("Backend API is unreachable. Falling back to client-side search/filtering. Error:", err);
+        console.warn("Backend API is unreachable. Running on offline local fallback. Error:", err);
         setIsBackendConnected(false);
       } finally {
         setIsLoading(false);
@@ -142,6 +216,102 @@ function App() {
 
     fetchListings();
   }, [searchQuery, searchLocation, activeCategory, filters, sortBy, view]);
+
+  // Fetch Orders (Admin Only, requires Token)
+  useEffect(() => {
+    const fetchOrders = async () => {
+      if (!token || view !== "admin") return;
+      try {
+        const response = await fetch(`${API_URL}/api/orders`, {
+          headers: {
+            "Authorization": `Bearer ${token}`,
+          },
+        });
+        if (!response.ok) {
+          throw new Error("Failed to fetch orders");
+        }
+        const data = await response.json();
+        setOrders(Array.isArray(data) ? data : []);
+      } catch (err) {
+        console.error("Could not fetch orders list:", err);
+      }
+    };
+
+    fetchOrders();
+  }, [token, view]);
+
+  // Place Cash-on-Delivery Order (Public route)
+  const handlePlaceOrder = async (orderDetails: {
+    customer_name: string;
+    customer_phone: string;
+    delivery_address: string;
+    delivery_notes: string;
+  }) => {
+    if (!orderTargetListing) return;
+
+    try {
+      const headers: Record<string, string> = {
+        "Content-Type": "application/json",
+      };
+      if (userToken) {
+        headers["Authorization"] = `Bearer ${userToken}`;
+      }
+
+      const response = await fetch(`${API_URL}/api/orders`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          listing_id: orderTargetListing.id,
+          ...orderDetails,
+        }),
+      });
+
+      if (!response.ok) {
+        const errData = await response.json();
+        throw new Error(errData.detail || "Failed to submit checkout order.");
+      }
+
+      const createdOrder: Order = await response.json();
+      
+      // Update local state if admin is active or just logged in
+      setOrders((prev) => [createdOrder, ...prev]);
+      addActivity(
+        `New order placed by <strong>${orderDetails.customer_name}</strong> for ${orderTargetListing.title}`,
+        "#eda100"
+      );
+    } catch (err: any) {
+      console.error(err);
+      throw err;
+    }
+  };
+
+  // Update Order Status (Admin Only)
+  const handleUpdateOrderStatus = async (orderId: number, nextStatus: string) => {
+    if (!token) return;
+
+    try {
+      const response = await fetch(`${API_URL}/api/orders/${orderId}/status?status_val=${nextStatus}`, {
+        method: "PUT",
+        headers: {
+          "Authorization": `Bearer ${token}`,
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to update order status");
+      }
+
+      const updatedOrder: Order = await response.json();
+      setOrders((prev) => prev.map((o) => (o.id === orderId ? updatedOrder : o)));
+      addActivity(
+        `Order #${orderId} status set to <strong>${nextStatus}</strong>`,
+        nextStatus === "Cancelled" ? "#c0350f" : "#1a7f4b"
+      );
+    } catch (err) {
+      console.error("Could not update status:", err);
+      alert("Failed to update status on server.");
+    }
+  };
 
   // Toggle saving listing
   const handleLikeToggle = (id: string, e: React.MouseEvent) => {
@@ -157,7 +327,7 @@ function App() {
     });
   };
 
-  // Add new listing (POSTs to backend first, with local fallback)
+  // Create Listing
   const handleAddListing = async (newListing: Listing) => {
     try {
       const response = await fetch(`${API_URL}/api/listings`, {
@@ -179,6 +349,7 @@ function App() {
           description: newListing.description,
           seller: "Admin User",
           status: "active",
+          images: newListing.images || [],
         }),
       });
 
@@ -188,31 +359,32 @@ function App() {
 
       const created: Listing = await response.json();
       
-      // Update states
       setBackendListings((prev) => [created, ...prev]);
       setListings((prev) => [created, ...prev]);
       setIsBackendConnected(true);
       addActivity(`Listing <strong>"${created.title}"</strong> created successfully`, "#1a7f4b");
     } catch (err) {
       console.warn("Could not POST to backend. Saving listing locally as fallback. Error:", err);
-      // Fallback: save to client state
       setListings((prev) => [newListing, ...prev]);
       setIsBackendConnected(false);
       addActivity(`Listing <strong>"${newListing.title}"</strong> created (local fallback)`, "#185fa5");
     }
     
-    // Reset page to 1
     setCurrentPage(1);
   };
 
-  // Delete listing callback for Admin dashboard (DELETE with local fallback)
+  // Delete Listing (Admin Only, passes Token)
   const handleDeleteListing = async (id: string) => {
     const listingToDelete = (isBackendConnected ? backendListings : listings).find(l => l.id === id);
     const titleText = listingToDelete ? listingToDelete.title : "item";
 
     try {
+      const headers: Record<string, string> = {};
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+
       const response = await fetch(`${API_URL}/api/listings/${id}`, {
         method: "DELETE",
+        headers,
       });
 
       if (!response.ok) {
@@ -231,14 +403,18 @@ function App() {
     }
   };
 
-  // Update listing status callback (PUT with local fallback)
+  // Update Status (Admin Only, passes Token)
   const handleUpdateStatus = async (id: string, newStatus: string) => {
     const listingToUpdate = (isBackendConnected ? backendListings : listings).find(l => l.id === id);
     const titleText = listingToUpdate ? listingToUpdate.title : "item";
 
     try {
+      const headers: Record<string, string> = {};
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+
       const response = await fetch(`${API_URL}/api/listings/${id}/status?status_val=${newStatus}`, {
         method: "PUT",
+        headers,
       });
 
       if (!response.ok) {
@@ -246,7 +422,6 @@ function App() {
       }
 
       const updatedListing: Listing = await response.json();
-      
       const updateMapper = (list: Listing[]) => list.map(l => l.id === id ? updatedListing : l);
       
       setBackendListings(updateMapper);
@@ -258,14 +433,12 @@ function App() {
       );
     } catch (err) {
       console.warn("Could not update status on backend. Updating locally. Error:", err);
-      
       const localUpdateMapper = (list: Listing[]) => list.map(l => {
         if (l.id === id) {
           return { ...l, status: newStatus } as Listing;
         }
         return l;
       });
-
       setListings(localUpdateMapper);
       setIsBackendConnected(false);
       addActivity(
@@ -278,12 +451,11 @@ function App() {
   // ---- Client-side Filter Fallback Logic ----
   const filteredListings = useMemo(() => {
     return listings.filter((item) => {
-      // In market storefront view, hide listings that are not "active"
       if (view === "market" && item.status && item.status !== "active") {
         return false;
       }
 
-      // 1. Search Query
+      // Search Query
       if (searchQuery.trim()) {
         const query = searchQuery.toLowerCase();
         const matchesTitle = item.title.toLowerCase().includes(query);
@@ -291,17 +463,17 @@ function App() {
         if (!matchesTitle && !matchesDesc) return false;
       }
 
-      // 2. Search Topbar Location
+      // Search Topbar Location
       if (searchLocation !== "All") {
         if (item.locationKey !== searchLocation) return false;
       }
 
-      // 3. Category Bar
+      // Category Bar
       if (activeCategory !== "All") {
         if (item.category !== activeCategory) return false;
       }
 
-      // 4. Condition Checkboxes (if any are checked, match listing badge)
+      // Condition Checkboxes
       const { New, Used, Refurb } = filters.conditions;
       const isAnyConditionChecked = New || Used || Refurb;
       if (isAnyConditionChecked) {
@@ -310,7 +482,7 @@ function App() {
         if (item.badge === "Refurb" && !Refurb) return false;
       }
 
-      // 5. Price Min/Max Range
+      // Price Min/Max Range
       if (filters.priceMin) {
         const min = parseInt(filters.priceMin, 10);
         if (item.priceVal < min) return false;
@@ -320,7 +492,7 @@ function App() {
         if (item.priceVal > max) return false;
       }
 
-      // 6. Sidebar Locations (if any are checked, match locationKey)
+      // Sidebar Locations
       const { Nairobi, Mombasa, Kisumu, Nakuru, Eldoret } = filters.locations;
       const isAnyLocationChecked = Nairobi || Mombasa || Kisumu || Nakuru || Eldoret;
       if (isAnyLocationChecked) {
@@ -328,7 +500,7 @@ function App() {
         if (!filters.locations[key]) return false;
       }
 
-      // 7. Seller Types (if any are checked, match sellerType)
+      // Seller Types
       const { Individual, Shop } = filters.sellerTypes;
       const isAnySellerChecked = Individual || Shop;
       if (isAnySellerChecked) {
@@ -344,7 +516,6 @@ function App() {
   const sortedListings = useMemo(() => {
     const listCopy = [...filteredListings];
     if (sortBy === "relevant") {
-      // Promoted first, then by ID desc (newest created)
       return listCopy.sort((a, b) => {
         if (a.promoted && !b.promoted) return -1;
         if (!a.promoted && b.promoted) return 1;
@@ -363,9 +534,7 @@ function App() {
     return listCopy;
   }, [filteredListings, sortBy]);
 
-  // ---- End Fallback Logic ----
-
-  // Select appropriate listing catalog (Backend if connected, otherwise local filtered/sorted)
+  // Select appropriate listing catalog
   const activeListings = isBackendConnected ? backendListings : sortedListings;
 
   // Paginate listings
@@ -377,8 +546,18 @@ function App() {
   const totalResults = activeListings.length;
   const totalPages = Math.ceil(totalResults / ITEMS_PER_PAGE);
 
+  // Render Admin Authentication Screen if requested and token is not set
+  if (view === "admin" && !token) {
+    return (
+      <AdminLogin
+        onLoginSuccess={handleLoginSuccess}
+        onBackToMarket={() => setView("market")}
+      />
+    );
+  }
+
   // Render Admin Dashboard View
-  if (view === "admin") {
+  if (view === "admin" && token) {
     return (
       <AdminDashboard
         listings={activeListings}
@@ -386,6 +565,10 @@ function App() {
         onUpdateStatus={handleUpdateStatus}
         onBackToMarket={() => setView("market")}
         activities={activities}
+        token={token}
+        onLogout={handleLogout}
+        orders={orders}
+        onUpdateOrderStatus={handleUpdateOrderStatus}
       />
     );
   }
@@ -408,7 +591,10 @@ function App() {
           setCurrentPage(1);
         }}
         onPostClick={() => setIsPostModalOpen(true)}
-        onAdminClick={() => setView("admin")}
+        userEmail={userEmail}
+        onSignInClick={() => setIsAuthModalOpen(true)}
+        onSignOutClick={handleUserSignOut}
+        onMyOrdersClick={() => setIsMyOrdersOpen(true)}
       />
 
       {/* Categories Horizontal Menu */}
@@ -505,6 +691,37 @@ function App() {
       <ListingDetailModal
         listing={selectedListing}
         onClose={() => setSelectedListing(null)}
+        onPlaceOrderClick={(item) => {
+          setSelectedListing(null); // close detail modal
+          setOrderTargetListing(item);
+          if (!userToken) {
+            setIsAuthModalOpen(true);
+          } else {
+            setIsOrderModalOpen(true);
+          }
+        }}
+      />
+
+      {/* Cash on Delivery Order placement modal */}
+      <OrderPlacementModal
+        isOpen={isOrderModalOpen}
+        onClose={() => setIsOrderModalOpen(false)}
+        listing={orderTargetListing}
+        onSubmitOrder={handlePlaceOrder}
+      />
+
+      {/* Regular User Authentication Modal */}
+      <UserAuthModal
+        isOpen={isAuthModalOpen}
+        onClose={() => setIsAuthModalOpen(false)}
+        onAuthSuccess={handleUserAuthSuccess}
+      />
+
+      {/* Logged in User Orders List Modal */}
+      <MyOrdersModal
+        isOpen={isMyOrdersOpen}
+        onClose={() => setIsMyOrdersOpen(false)}
+        userToken={userToken}
       />
     </>
   );

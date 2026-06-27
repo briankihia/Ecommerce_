@@ -6,7 +6,10 @@ interface TopbarProps {
   searchLocation: string;
   setSearchLocation: (location: string) => void;
   onPostClick: () => void;
-  onAdminClick: () => void;
+  userEmail: string | null;
+  onSignInClick: () => void;
+  onSignOutClick: () => void;
+  onMyOrdersClick: () => void;
 }
 
 export const Topbar: React.FC<TopbarProps> = ({
@@ -15,7 +18,10 @@ export const Topbar: React.FC<TopbarProps> = ({
   searchLocation,
   setSearchLocation,
   onPostClick,
-  onAdminClick,
+  userEmail,
+  onSignInClick,
+  onSignOutClick,
+  onMyOrdersClick,
 }) => {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -54,19 +60,25 @@ export const Topbar: React.FC<TopbarProps> = ({
         </button>
       </form>
 
-      <div className="topbar-links">
-        <a href="#notifications" title="Notifications">
-          <i className="ti ti-bell" aria-hidden="true"></i>
-        </a>
-        <a href="#messages" title="Messages">
-          <i className="ti ti-message" aria-hidden="true"></i>
-        </a>
-        <a onClick={onAdminClick} title="Admin Portal" style={{ color: "var(--accent)", fontWeight: 600 }}>
-          <i className="ti ti-settings" aria-hidden="true"></i> Admin Panel
-        </a>
-        <a href="#signin" title="Sign In">
-          <i className="ti ti-user" aria-hidden="true"></i> Sign in
-        </a>
+      <div className="topbar-links" style={{ display: "flex", alignItems: "center", gap: "16px" }}>
+        {userEmail ? (
+          <>
+            <span style={{ fontSize: "13px", fontWeight: 600, color: "var(--text-primary)", display: "flex", alignItems: "center", gap: "4px" }}>
+              <i className="ti ti-user-check" style={{ color: "var(--brand)", fontSize: "16px" }}></i>
+              {userEmail.split("@")[0]}
+            </span>
+            <a onClick={onMyOrdersClick} style={{ cursor: "pointer", fontWeight: 600, display: "flex", alignItems: "center", gap: "4px" }}>
+              <i className="ti ti-package" aria-hidden="true"></i> My Orders
+            </a>
+            <a onClick={onSignOutClick} title="Sign Out" style={{ color: "#ef4444", fontWeight: 500, cursor: "pointer" }}>
+              Sign out
+            </a>
+          </>
+        ) : (
+          <a onClick={onSignInClick} style={{ cursor: "pointer" }}>
+            <i className="ti ti-user" aria-hidden="true"></i> Sign in
+          </a>
+        )}
       </div>
 
       <button className="post-btn" onClick={onPostClick}>

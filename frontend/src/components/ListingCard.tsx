@@ -8,6 +8,8 @@ interface ListingCardProps {
   onClick: () => void;
 }
 
+const API_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
+
 export const ListingCard: React.FC<ListingCardProps> = ({
   listing,
   isLiked,
@@ -28,7 +30,15 @@ export const ListingCard: React.FC<ListingCardProps> = ({
       onClick={onClick}
     >
       <div className="card-img-container">
-        <div className="img-placeholder">{listing.emoji}</div>
+        {listing.images && listing.images.length > 0 ? (
+          <img
+            src={listing.images[0].startsWith("/static") ? `${API_URL}${listing.images[0]}` : listing.images[0]}
+            alt={listing.title}
+            style={{ width: "100%", height: "100%", objectFit: "cover" }}
+          />
+        ) : (
+          <div className="img-placeholder">{listing.emoji}</div>
+        )}
         <span className={badgeClass}>{listing.badge}</span>
         {listing.promoted && (
           <span className="featured-badge">⭐ Featured</span>
