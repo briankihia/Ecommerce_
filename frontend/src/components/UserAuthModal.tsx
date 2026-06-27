@@ -174,11 +174,11 @@ export const UserAuthModal: React.FC<UserAuthModalProps> = ({
   };
 
   return (
-    <div className="modal-backdrop" onClick={onClose} style={{ zIndex: 1100 }}>
+    <div className="modal-overlay" onClick={onClose} style={{ zIndex: 1100 }}>
       <div
         className="modal-content"
         onClick={(e) => e.stopPropagation()}
-        style={{ maxWidth: "380px", padding: "28px" }}
+        style={{ maxWidth: "380px", padding: "28px", maxHeight: "90vh", overflowY: "auto" }}
       >
         <div className="modal-header" style={{ marginBottom: "16px", borderBottom: "none", paddingBottom: 0 }}>
           <h3 className="modal-title" style={{ fontSize: "18px", fontWeight: 700 }}>
