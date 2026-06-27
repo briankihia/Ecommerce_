@@ -2,6 +2,8 @@ from datetime import timedelta
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from pydantic import BaseModel
+from google.oauth2 import id_token
+from google.auth.transport import requests as google_requests
 
 from app.db.session import get_db
 from app.db.models import User
@@ -33,7 +35,7 @@ class RegisterRequest(BaseModel):
     password: str
 
 class GoogleLoginRequest(BaseModel):
-    email: str
+    token: str
 
 @router.post("/login", response_model=Token)
 def login(request_data: LoginRequest, db: Session = Depends(get_db)):
@@ -43,6 +45,7 @@ def login(request_data: LoginRequest, db: Session = Depends(get_db)):
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Incorrect email or password"
         )
+        
     if user.status != "active":
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -57,17 +60,19 @@ def login(request_data: LoginRequest, db: Session = Depends(get_db)):
 
 @router.post("/register", response_model=Token)
 def register(request_data: RegisterRequest, db: Session = Depends(get_db)):
+    # Check if user already exists
     existing_user = db.query(User).filter(User.email == request_data.email).first()
     if existing_user:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Email already registered"
         )
-    
-    hashed_password = security.get_password_hash(request_data.password)
+        
+    # Create new regular user
+    hashed_pw = security.get_password_hash(request_data.password)
     new_user = User(
         email=request_data.email,
-        hashed_password=hashed_password,
+        hashed_password=hashed_pw,
         role="user",
         status="active"
     )
@@ -83,11 +88,39 @@ def register(request_data: RegisterRequest, db: Session = Depends(get_db)):
 
 @router.post("/google", response_model=Token)
 def google_login(request_data: GoogleLoginRequest, db: Session = Depends(get_db)):
-    user = db.query(User).filter(User.email == request_data.email).first()
+    # 1. Verify the ID token with Google's OAuth servers
+    try:
+        if not settings.GOOGLE_CLIENT_ID:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail="Google Client ID is not configured on the backend. Please set the GOOGLE_CLIENT_ID environment variable."
+            )
+            
+        idinfo = id_token.verify_oauth2_token(
+            request_data.token,
+            google_requests.Request(),
+            settings.GOOGLE_CLIENT_ID
+        )
+        
+        email = idinfo.get("email")
+        if not email:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Invalid Google token: email address missing"
+            )
+            
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Google authentication failed: {str(e)}"
+        )
+
+    # 2. Match or register user in DB
+    user = db.query(User).filter(User.email == email).first()
     if not user:
-        # Create new regular user via Google Sign-In
+        # Create passwordless user via Google Sign-In
         user = User(
-            email=request_data.email,
+            email=email,
             hashed_password=None,
             role="user",
             status="active"

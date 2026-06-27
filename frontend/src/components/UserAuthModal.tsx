@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 
 interface UserAuthModalProps {
   isOpen: boolean;
@@ -7,6 +7,7 @@ interface UserAuthModalProps {
 }
 
 const API_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
+const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || "";
 
 export const UserAuthModal: React.FC<UserAuthModalProps> = ({
   isOpen,
@@ -22,7 +23,86 @@ export const UserAuthModal: React.FC<UserAuthModalProps> = ({
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
 
+  // Initialize official Google Sign-In SDK if Client ID is configured
+  useEffect(() => {
+    if (isOpen && GOOGLE_CLIENT_ID) {
+      const initGoogleSDK = () => {
+        try {
+          const g = (window as any).google;
+          if (g?.accounts?.id) {
+            g.accounts.id.initialize({
+              client_id: GOOGLE_CLIENT_ID,
+              callback: handleGoogleCredentialResponse,
+            });
+            g.accounts.id.renderButton(
+              document.getElementById("google-gsi-signin-btn"),
+              { 
+                theme: "outline", 
+                size: "large", 
+                width: 324,
+                text: "signin_with",
+                shape: "rectangular"
+              }
+            );
+          }
+        } catch (err) {
+          console.error("Failed to render Google Sign-In button:", err);
+        }
+      };
+
+      // Check if GSI script is loaded, otherwise dynamically attach it
+      if ((window as any).google?.accounts?.id) {
+        initGoogleSDK();
+      } else {
+        const script = document.createElement("script");
+        script.src = "https://accounts.google.com/gsi/client";
+        script.async = true;
+        script.defer = true;
+        script.onload = initGoogleSDK;
+        document.body.appendChild(script);
+      }
+    }
+  }, [isOpen]);
+
   if (!isOpen) return null;
+
+  const handleGoogleCredentialResponse = async (response: any) => {
+    setIsLoading(true);
+    setErrorMsg("");
+    try {
+      // Send signed Google JWT to backend verification endpoint
+      const res = await fetch(`${API_URL}/api/auth/google`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ token: response.credential }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.detail || "Google authentication failed");
+      }
+
+      // Fetch user profile to retrieve the verified email address
+      const meRes = await fetch(`${API_URL}/api/auth/me`, {
+        headers: {
+          "Authorization": `Bearer ${data.access_token}`,
+        },
+      });
+      if (!meRes.ok) {
+        throw new Error("Failed to retrieve user profile");
+      }
+      const meData = await meRes.json();
+
+      onAuthSuccess(data.access_token, meData.email);
+      onClose();
+    } catch (err: any) {
+      setErrorMsg(err.message || "Google Authentication failed.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const handleNormalSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -63,12 +143,13 @@ export const UserAuthModal: React.FC<UserAuthModalProps> = ({
     setErrorMsg("");
 
     try {
+      // Simulated legacy endpoint (if key is missing, this matches local mock email submit)
       const response = await fetch(`${API_URL}/api/auth/google`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ email: googleEmail }),
+        body: JSON.stringify({ token: googleEmail }),
       });
 
       if (!response.ok) {
@@ -88,7 +169,6 @@ export const UserAuthModal: React.FC<UserAuthModalProps> = ({
   };
 
   const triggerMockGoogle = () => {
-    // Show a custom modal dialog simulating Google Accounts sign-in selector
     setGoogleEmail("google_user@gmail.com");
     setShowGooglePrompt(true);
   };
@@ -282,48 +362,54 @@ export const UserAuthModal: React.FC<UserAuthModalProps> = ({
               </span>
             </div>
 
-            {/* Google Sign In button */}
-            <button
-              onClick={triggerMockGoogle}
-              style={{
-                width: "100%",
-                background: "#fff",
-                border: "1px solid var(--border)",
-                borderRadius: "6px",
-                padding: "10px",
-                fontSize: "13px",
-                fontWeight: 600,
-                cursor: "pointer",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: "8px",
-                color: "var(--text-primary)",
-                transition: "background 0.2s",
-              }}
-              onMouseEnter={(e) => (e.currentTarget.style.background = "#f8fafc")}
-              onMouseLeave={(e) => (e.currentTarget.style.background = "#fff")}
-            >
-              <svg width="18" height="18" viewBox="0 0 18 18">
-                <path
-                  fill="#4285F4"
-                  d="M17.64 9.2c0-.63-.06-1.25-.16-1.84H9v3.47h4.84c-.21 1.12-.84 2.07-1.79 2.7v2.24h2.9c1.69-1.55 2.69-3.85 2.69-6.57z"
-                />
-                <path
-                  fill="#34A853"
-                  d="M9 18c2.43 0 4.47-.8 5.96-2.23l-2.91-2.24c-.8.54-1.84.87-3.05.87-2.35 0-4.33-1.59-5.05-3.73H.95v2.3C2.43 15.89 5.5 18 9 18z"
-                />
-                <path
-                  fill="#FBBC05"
-                  d="M3.95 10.67A5.4 5.4 0 0 1 3.6 9c0-.58.1-1.16.27-1.67V5.03H.95A8.99 8.99 0 0 0 0 9c0 1.41.33 2.76.95 3.97l3-2.3z"
-                />
-                <path
-                  fill="#EA4335"
-                  d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.59C13.47.89 11.43 0 9 0 5.5 0 2.43 2.11.95 5.03l3 2.3c.72-2.14 2.7-3.75 5.05-3.75z"
-                />
-              </svg>
-              Google Account
-            </button>
+            {/* Google Sign In Area */}
+            {GOOGLE_CLIENT_ID ? (
+              <div style={{ display: "flex", justifyContent: "center", width: "100%", marginTop: "8px" }}>
+                <div id="google-gsi-signin-btn" style={{ minHeight: "40px" }}></div>
+              </div>
+            ) : (
+              <button
+                onClick={triggerMockGoogle}
+                style={{
+                  width: "100%",
+                  background: "#fff",
+                  border: "1px solid var(--border)",
+                  borderRadius: "6px",
+                  padding: "10px",
+                  fontSize: "13px",
+                  fontWeight: 600,
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: "8px",
+                  color: "var(--text-primary)",
+                  transition: "background 0.2s",
+                }}
+                onMouseEnter={(e) => (e.currentTarget.style.background = "#f8fafc")}
+                onMouseLeave={(e) => (e.currentTarget.style.background = "#fff")}
+              >
+                <svg width="18" height="18" viewBox="0 0 18 18">
+                  <path
+                    fill="#4285F4"
+                    d="M17.64 9.2c0-.63-.06-1.25-.16-1.84H9v3.47h4.84c-.21 1.12-.84 2.07-1.79 2.7v2.24h2.9c1.69-1.55 2.69-3.85 2.69-6.57z"
+                  />
+                  <path
+                    fill="#34A853"
+                    d="M9 18c2.43 0 4.47-.8 5.96-2.23l-2.91-2.24c-.8.54-1.84.87-3.05.87-2.35 0-4.33-1.59-5.05-3.73H.95v2.3C2.43 15.89 5.5 18 9 18z"
+                  />
+                  <path
+                    fill="#FBBC05"
+                    d="M3.95 10.67A5.4 5.4 0 0 1 3.6 9c0-.58.1-1.16.27-1.67V5.03H.95A8.99 8.99 0 0 0 0 9c0 1.41.33 2.76.95 3.97l3-2.3z"
+                  />
+                  <path
+                    fill="#EA4335"
+                    d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.59C13.47.89 11.43 0 9 0 5.5 0 2.43 2.11.95 5.03l3 2.3c.72-2.14 2.7-3.75 5.05-3.75z"
+                  />
+                </svg>
+                Google Account
+              </button>
+            )}
           </>
         )}
       </div>
