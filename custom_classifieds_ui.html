@@ -1,0 +1,228 @@
+
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{--brand:#1a7f4b;--brand-dark:#145f38;--brand-light:#e8f5ee;--accent:#ffe14d}
+  body{font-family:var(--font-sans);background:var(--surface-0);color:var(--text-primary)}
+  .topbar{background:var(--brand);padding:10px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .logo{color:#fff;font-size:22px;font-weight:700;letter-spacing:-0.5px;flex-shrink:0;display:flex;align-items:center;gap:8px}
+  .logo-icon{width:32px;height:32px;background:#fff;border-radius:7px;display:flex;align-items:center;justify-content:center}
+  .logo-icon i{color:var(--brand);font-size:18px}
+  .logo-text span{color:var(--accent)}
+  .search-wrap{flex:1;display:flex;min-width:200px;border-radius:6px;overflow:hidden}
+  .search-wrap input{flex:1;border:none;padding:9px 14px;font-size:14px;outline:none;background:#fff}
+  .search-wrap select{border:none;border-left:1px solid #ddd;padding:0 10px;font-size:13px;background:#fff;cursor:pointer;color:#444}
+  .search-btn{background:#145f38;color:#fff;border:none;padding:0 18px;font-size:14px;cursor:pointer;font-family:var(--font-sans)}
+  .topbar-links{display:flex;gap:4px}
+  .topbar-links a{color:#fff;font-size:12px;padding:6px 10px;border-radius:4px;text-decoration:none;cursor:pointer;background:rgba(255,255,255,0.15)}
+  .topbar-links a:hover{background:rgba(255,255,255,0.25)}
+  .post-btn{background:var(--accent);color:#333;font-weight:600;font-size:13px;padding:7px 16px;border:none;border-radius:5px;cursor:pointer;white-space:nowrap;margin-left:4px}
+  .cats{background:#fff;border-bottom:1px solid var(--border);overflow-x:auto;white-space:nowrap;padding:0 16px}
+  .cats a{display:inline-block;padding:10px 14px;font-size:13px;color:#444;text-decoration:none;cursor:pointer;border-bottom:2px solid transparent}
+  .cats a:hover,.cats a.active{color:var(--brand);border-bottom-color:var(--brand)}
+  .layout{display:flex;gap:0;max-width:100%;padding:0}
+  .sidebar{width:200px;flex-shrink:0;padding:16px;border-right:1px solid var(--border);background:var(--surface-1)}
+  .sidebar h4{font-size:12px;font-weight:500;color:var(--text-muted);text-transform:uppercase;letter-spacing:.6px;margin-bottom:10px}
+  .sidebar-section{margin-bottom:20px}
+  .filter-item{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:13px;color:var(--text-secondary);cursor:pointer}
+  .filter-item input{accent-color:var(--brand)}
+  .filter-item:hover{color:var(--text-primary)}
+  .price-inputs{display:flex;gap:6px;margin-top:8px}
+  .price-inputs input{flex:1;border:1px solid var(--border);border-radius:4px;padding:5px 8px;font-size:12px;width:0;background:var(--surface-2);color:var(--text-primary)}
+  .main{flex:1;padding:16px;overflow:hidden}
+  .sort-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px}
+  .result-count{font-size:13px;color:var(--text-secondary)}
+  .sort-bar select{border:1px solid var(--border);border-radius:4px;padding:5px 10px;font-size:13px;background:var(--surface-2);color:var(--text-primary);cursor:pointer}
+  .view-toggle{display:flex;gap:4px}
+  .view-btn{border:1px solid var(--border);background:var(--surface-1);border-radius:4px;padding:5px 10px;cursor:pointer;font-size:16px;color:var(--text-secondary)}
+  .view-btn.active{background:var(--brand);color:#fff;border-color:var(--brand)}
+  .listings{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px}
+  .card{background:var(--surface-2);border:0.5px solid var(--border);border-radius:10px;overflow:hidden;cursor:pointer;transition:border-color .15s}
+  .card:hover{border-color:var(--brand)}
+  .img-placeholder{width:100%;aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;font-size:28px;background:linear-gradient(135deg,#f5f5f5,#e8e8e8)}
+  .badge{position:absolute;top:8px;left:8px;background:var(--brand);color:#fff;font-size:10px;padding:2px 7px;border-radius:3px;font-weight:500}
+  .badge-used{background:#777}
+  .badge-refurb{background:#888}
+  .featured-badge{position:absolute;top:8px;right:8px;left:auto;background:#e6a800;color:#fff;font-size:10px;padding:2px 7px;border-radius:3px;font-weight:500}
+  .card-body{padding:10px}
+  .card-price{font-size:15px;font-weight:600;color:var(--brand);margin-bottom:3px}
+  .card-title{font-size:13px;color:var(--text-primary);line-height:1.35;margin-bottom:5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .card-meta{font-size:11px;color:var(--text-muted);display:flex;justify-content:space-between;align-items:center}
+  .heart-btn{background:none;border:none;cursor:pointer;font-size:15px;color:var(--text-muted);padding:0}
+  .heart-btn.liked{color:var(--brand)}
+  .featured-banner{background:var(--brand-light);border:1px solid #a3d9be;border-radius:8px;padding:10px 14px;margin-bottom:14px;display:flex;align-items:center;gap:10px;font-size:13px}
+  .featured-banner i{color:var(--brand);font-size:18px}
+  .promo-tag{background:var(--accent);color:#5d4200;font-size:10px;padding:2px 6px;border-radius:3px;font-weight:600;margin-left:6px}
+  .promoted-card{border:1.5px solid #a3d9be !important}
+  .pagination{display:flex;justify-content:center;gap:6px;margin-top:20px;padding-bottom:8px}
+  .page-btn{border:1px solid var(--border);background:var(--surface-1);border-radius:4px;padding:6px 12px;font-size:13px;cursor:pointer;color:var(--text-secondary)}
+  .page-btn.active{background:var(--brand);color:#fff;border-color:var(--brand)}
+  .page-btn:hover:not(.active){background:var(--surface-0)}
+  @media(max-width:500px){.sidebar{display:none}.listings{grid-template-columns:repeat(2,1fr)}}
+</style>
+
+<h2 class="sr-only">Custom green-branded classifieds marketplace UI</h2>
+
+<div class="topbar">
+  <div class="logo">
+    <div class="logo-icon"><i class="ti ti-tag" aria-hidden="true"></i></div>
+    <div class="logo-text">Mark<span>et</span></div>
+  </div>
+  <div class="search-wrap">
+    <input type="text" placeholder="What are you looking for?" value="iPhone 15">
+    <select><option>All Kenya</option><option>Nairobi</option><option>Mombasa</option><option>Kisumu</option><option>Nakuru</option></select>
+    <button class="search-btn"><i class="ti ti-search" aria-hidden="true"></i></button>
+  </div>
+  <div class="topbar-links">
+    <a><i class="ti ti-bell" aria-hidden="true"></i></a>
+    <a><i class="ti ti-message" aria-hidden="true"></i></a>
+    <a><i class="ti ti-user" aria-hidden="true"></i> Sign in</a>
+  </div>
+  <button class="post-btn" onclick="sendPrompt('Help me write a listing for an item I want to sell on my marketplace')">+ Post ad ↗</button>
+</div>
+
+<div class="cats">
+  <a class="active">All</a>
+  <a>Phones & Tablets</a>
+  <a>Electronics</a>
+  <a>Cars</a>
+  <a>Property</a>
+  <a>Furniture</a>
+  <a>Fashion</a>
+  <a>Jobs</a>
+  <a>Services</a>
+  <a>Agriculture</a>
+</div>
+
+<div class="layout">
+  <div class="sidebar">
+    <div class="sidebar-section">
+      <h4>Condition</h4>
+      <label class="filter-item"><input type="checkbox" checked> New</label>
+      <label class="filter-item"><input type="checkbox" checked> Used</label>
+      <label class="filter-item"><input type="checkbox"> Refurbished</label>
+    </div>
+    <div class="sidebar-section">
+      <h4>Price (KSh)</h4>
+      <div class="price-inputs">
+        <input type="text" placeholder="Min">
+        <input type="text" placeholder="Max">
+      </div>
+    </div>
+    <div class="sidebar-section">
+      <h4>Location</h4>
+      <label class="filter-item"><input type="checkbox" checked> Nairobi</label>
+      <label class="filter-item"><input type="checkbox"> Mombasa</label>
+      <label class="filter-item"><input type="checkbox"> Kisumu</label>
+      <label class="filter-item"><input type="checkbox"> Nakuru</label>
+      <label class="filter-item"><input type="checkbox"> Eldoret</label>
+    </div>
+    <div class="sidebar-section">
+      <h4>Seller type</h4>
+      <label class="filter-item"><input type="checkbox"> Individuals</label>
+      <label class="filter-item"><input type="checkbox"> Shops</label>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="featured-banner">
+      <i class="ti ti-star" aria-hidden="true"></i>
+      <span><strong>Top ads</strong> — featured listings get 10× more views <span class="promo-tag">BOOST</span></span>
+    </div>
+
+    <div class="sort-bar">
+      <span class="result-count">1,248 ads found for "iPhone 15"</span>
+      <div style="display:flex;align-items:center;gap:10px">
+        <select><option>Most relevant</option><option>Newest first</option><option>Price: low to high</option><option>Price: high to low</option></select>
+        <div class="view-toggle">
+          <button class="view-btn active" aria-label="Grid view"><i class="ti ti-layout-grid" aria-hidden="true"></i></button>
+          <button class="view-btn" aria-label="List view"><i class="ti ti-list" aria-hidden="true"></i></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="listings" id="listings"></div>
+
+    <div class="pagination">
+      <button class="page-btn active">1</button>
+      <button class="page-btn">2</button>
+      <button class="page-btn">3</button>
+      <button class="page-btn">4</button>
+      <button class="page-btn">5</button>
+      <button class="page-btn">Next <i class="ti ti-arrow-right" aria-hidden="true"></i></button>
+    </div>
+  </div>
+</div>
+
+<script>
+const items = [
+  {emoji:"📱",title:"iPhone 15 Pro Max 256GB Space Black – Sealed Box",price:"KSh 145,000",loc:"Westlands, NBI",time:"2 min ago",badge:"New",promoted:true},
+  {emoji:"📱",title:"iPhone 15 128GB Blue – Excellent condition, no scratches",price:"KSh 89,500",loc:"Kilimani, NBI",time:"15 min ago",badge:"Used"},
+  {emoji:"📱",title:"iPhone 15 Plus 512GB Yellow – 1 month old with warranty",price:"KSh 118,000",loc:"Mombasa",time:"1 hr ago",badge:"Used",promoted:true},
+  {emoji:"📱",title:"iPhone 15 Pro 256GB Natural Titanium – iCloud unlocked",price:"KSh 132,000",loc:"Ngong Road",time:"2 hrs ago",badge:"Used"},
+  {emoji:"📱",title:"iPhone 15 128GB Pink – Comes with full accessories",price:"KSh 82,000",loc:"Thika",time:"3 hrs ago",badge:"New"},
+  {emoji:"📱",title:"iPhone 15 Pro Max 1TB Black Titanium – Brand new sealed",price:"KSh 195,000",loc:"CBD, NBI",time:"4 hrs ago",badge:"New",promoted:true},
+  {emoji:"📱",title:"iPhone 15 256GB Midnight – Minor screen scratch, working perfectly",price:"KSh 76,000",loc:"Kisumu",time:"5 hrs ago",badge:"Used"},
+  {emoji:"📱",title:"iPhone 15 Pro 128GB – Genuine, traded for Samsung",price:"KSh 109,000",loc:"Ruiru",time:"6 hrs ago",badge:"Refurb"},
+  {emoji:"📱",title:"iPhone 15 Plus 256GB Blue – 2 months old, glass protector on",price:"KSh 105,000",loc:"Lavington",time:"Yesterday",badge:"Used"},
+  {emoji:"📱",title:"iPhone 15 64GB – Price is negotiable, selling urgently",price:"KSh 68,000",loc:"Nakuru",time:"Yesterday",badge:"Used"},
+];
+
+const liked = new Set();
+const grid = document.getElementById("listings");
+
+const badgeClass = {New:"",Used:" badge-used",Refurb:" badge-refurb"};
+
+items.forEach((item, i) => {
+  const card = document.createElement("div");
+  card.className = "card" + (item.promoted ? " promoted-card" : "");
+  card.innerHTML = `
+    <div style="position:relative">
+      <div class="img-placeholder">${item.emoji}</div>
+      <span class="badge${badgeClass[item.badge]||''}">${item.badge}</span>
+      ${item.promoted ? `<span class="featured-badge">⭐ Featured</span>` : ""}
+    </div>
+    <div class="card-body">
+      <div class="card-price">${item.price}</div>
+      <div class="card-title">${item.title}</div>
+      <div class="card-meta">
+        <span style="display:flex;align-items:center;gap:3px"><i class="ti ti-map-pin" style="font-size:11px" aria-hidden="true"></i> ${item.loc}</span>
+        <button class="heart-btn" aria-label="Save listing" data-id="${i}">
+          <i class="ti ti-heart" aria-hidden="true"></i>
+        </button>
+      </div>
+      <div style="font-size:10px;color:var(--text-muted);margin-top:4px">${item.time}</div>
+    </div>
+  `;
+  card.querySelector(".heart-btn").addEventListener("click", e => {
+    e.stopPropagation();
+    const btn = e.currentTarget;
+    const id = parseInt(btn.dataset.id);
+    if (liked.has(id)) { liked.delete(id); btn.classList.remove("liked"); }
+    else { liked.add(id); btn.classList.add("liked"); }
+    btn.querySelector("i").className = `ti ti-heart${liked.has(id)?'-filled':''}`;
+  });
+  card.addEventListener("click", () => sendPrompt(`Tell me more about: ${item.title} at ${item.price}`));
+  grid.appendChild(card);
+});
+
+document.querySelectorAll(".cats a").forEach(a => {
+  a.addEventListener("click", () => {
+    document.querySelectorAll(".cats a").forEach(x => x.classList.remove("active"));
+    a.classList.add("active");
+  });
+});
+
+document.querySelectorAll(".page-btn").forEach(b => {
+  b.addEventListener("click", () => {
+    document.querySelectorAll(".page-btn").forEach(x => x.classList.remove("active"));
+    b.classList.add("active");
+  });
+});
+
+document.querySelectorAll(".view-btn").forEach(b => {
+  b.addEventListener("click", () => {
+    document.querySelectorAll(".view-btn").forEach(x => x.classList.remove("active"));
+    b.classList.add("active");
+  });
+});
+</script>
