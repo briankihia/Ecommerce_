@@ -29,6 +29,21 @@ class Listing(ListingBase):
         "from_attributes": True
     }
 
+class ListingUpdate(BaseModel):
+    emoji: Optional[str] = None
+    title: Optional[str] = None
+    price: Optional[str] = None
+    priceVal: Optional[int] = None
+    loc: Optional[str] = None
+    locationKey: Optional[str] = None
+    badge: Optional[str] = None
+    promoted: Optional[bool] = None
+    category: Optional[str] = None
+    sellerType: Optional[str] = None
+    description: Optional[str] = None
+    status: Optional[str] = None
+    images: Optional[List[str]] = None
+
 class OrderBase(BaseModel):
     listing_id: str = Field(..., description="ID of the listing being ordered")
     customer_name: str = Field(..., description="Customer's full name")

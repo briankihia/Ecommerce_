@@ -421,6 +421,12 @@ body {
 .card-img-container {
   position: relative;
   width: 100%;
+  aspect-ratio: 4/3;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-1);
 }
 
 .img-placeholder {
@@ -537,6 +543,8 @@ body {
 
 .listings.list-view .card-img-container {
   width: 140px;
+  height: 100%;
+  aspect-ratio: auto;
   flex-shrink: 0;
 }
 

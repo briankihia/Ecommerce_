@@ -6,6 +6,8 @@ interface PostAdModalProps {
   isOpen: boolean;
   onClose: () => void;
   onAddListing: (newListing: Listing) => Promise<void>;
+  editingListing?: Listing | null;
+  onEditListing?: (updatedListing: Listing) => Promise<void>;
 }
 
 const CATEGORY_EMOJIS: Record<string, string> = {
@@ -27,6 +29,8 @@ export const PostAdModal: React.FC<PostAdModalProps> = ({
   isOpen,
   onClose,
   onAddListing,
+  editingListing = null,
+  onEditListing,
 }) => {
   const [title, setTitle] = useState("");
   const [priceInput, setPriceInput] = useState("");
@@ -43,23 +47,38 @@ export const PostAdModal: React.FC<PostAdModalProps> = ({
   const [previewUrls, setPreviewUrls] = useState<string[]>([]);
   const [isUploading, setIsUploading] = useState(false);
 
-  // Reset fields on modal open
+  // Reset or prefill fields on modal open
   useEffect(() => {
     if (isOpen) {
-      setTitle("");
-      setPriceInput("");
-      setCategory("Phones & Tablets");
-      setBadge("Used");
-      setLocationKey("Nairobi");
-      setSpecificLoc("");
-      setSellerType("Individual");
-      setDescription("");
-      setPromoted(false);
-      setSelectedFiles([]);
-      setPreviewUrls([]);
+      if (editingListing) {
+        setTitle(editingListing.title);
+        const rawDigits = editingListing.price.replace(/[^0-9]/g, "");
+        setPriceInput(rawDigits);
+        setCategory(editingListing.category);
+        setBadge(editingListing.badge);
+        setLocationKey(editingListing.locationKey);
+        setSpecificLoc(editingListing.loc);
+        setSellerType(editingListing.sellerType);
+        setDescription(editingListing.description || "");
+        setPromoted(editingListing.promoted || false);
+        setSelectedFiles([]);
+        setPreviewUrls(editingListing.images || []);
+      } else {
+        setTitle("");
+        setPriceInput("");
+        setCategory("Phones & Tablets");
+        setBadge("Used");
+        setLocationKey("Nairobi");
+        setSpecificLoc("");
+        setSellerType("Individual");
+        setDescription("");
+        setPromoted(false);
+        setSelectedFiles([]);
+        setPreviewUrls([]);
+      }
       setIsUploading(false);
     }
-  }, [isOpen]);
+  }, [isOpen, editingListing]);
 
   if (!isOpen) return null;
 
@@ -77,8 +96,10 @@ export const PostAdModal: React.FC<PostAdModalProps> = ({
   // Remove selected file from queue
   const handleRemoveFile = (index: number) => {
     setSelectedFiles((prev) => prev.filter((_, i) => i !== index));
-    // Revoke the object URL to free memory
-    URL.revokeObjectURL(previewUrls[index]);
+    // Revoke the object URL to free memory if it was a blob URL
+    if (previewUrls[index].startsWith("blob:")) {
+      URL.revokeObjectURL(previewUrls[index]);
+    }
     setPreviewUrls((prev) => prev.filter((_, i) => i !== index));
   };
 
@@ -90,9 +111,12 @@ export const PostAdModal: React.FC<PostAdModalProps> = ({
     }
 
     setIsUploading(true);
+    
+    // Filter out existing HTTP URLs that are preserved in previewUrls
+    const existingUrls = previewUrls.filter((url) => url.startsWith("http"));
     let uploadedUrls: string[] = [];
 
-    // 1. Upload files first if any are selected
+    // Upload new files first if any are selected
     if (selectedFiles.length > 0) {
       const formData = new FormData();
       selectedFiles.forEach((file) => {
@@ -126,25 +150,47 @@ export const PostAdModal: React.FC<PostAdModalProps> = ({
       locText = `${locText}, NBI`;
     }
 
-    const newListing: Listing = {
-      id: Date.now().toString(),
-      emoji,
-      title,
-      price: formattedPrice,
-      priceVal: priceNum,
-      loc: locText,
-      locationKey,
-      time: "Just now",
-      badge,
-      promoted,
-      category,
-      sellerType,
-      description,
-      images: uploadedUrls,
-    };
+    const finalImages = [...existingUrls, ...uploadedUrls];
 
     try {
-      await onAddListing(newListing);
+      if (editingListing) {
+        const updatedListing: Listing = {
+          ...editingListing,
+          emoji,
+          title,
+          price: formattedPrice,
+          priceVal: priceNum,
+          loc: locText,
+          locationKey,
+          badge,
+          promoted,
+          category,
+          sellerType,
+          description,
+          images: finalImages,
+        };
+        if (onEditListing) {
+          await onEditListing(updatedListing);
+        }
+      } else {
+        const newListing: Listing = {
+          id: Date.now().toString(),
+          emoji,
+          title,
+          price: formattedPrice,
+          priceVal: priceNum,
+          loc: locText,
+          locationKey,
+          time: "Just now",
+          badge,
+          promoted,
+          category,
+          sellerType,
+          description,
+          images: finalImages,
+        };
+        await onAddListing(newListing);
+      }
       onClose();
     } catch (error) {
       console.error(error);
@@ -157,14 +203,14 @@ export const PostAdModal: React.FC<PostAdModalProps> = ({
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: "540px" }}>
         <div className="modal-header">
-          <h3>Post New Listing</h3>
+          <h3>{editingListing ? "Edit Listing Details" : "Post New Listing"}</h3>
           <button className="modal-close" onClick={onClose} aria-label="Close modal">
             <i className="ti ti-x" aria-hidden="true"></i>
           </button>
         </div>
 
         <form onSubmit={handleSubmit}>
-          <div className="modal-body">
+          <div className="modal-body" style={{ maxHeight: "480px", overflowY: "auto", paddingRight: "8px" }}>
             <div className="form-group">
               <label htmlFor="title">Title</label>
               <input
@@ -177,124 +223,50 @@ export const PostAdModal: React.FC<PostAdModalProps> = ({
               />
             </div>
 
-            {/* Images upload row */}
-            <div className="form-group" style={{ marginBottom: "16px" }}>
-              <label style={{ display: "block", marginBottom: "6px" }}>Product Images (Up to 5 images)</label>
-              <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-                <input
-                  type="file"
-                  multiple
-                  accept="image/*"
-                  onChange={handleFileChange}
-                  style={{ display: "none" }}
-                  id="file-upload-input"
-                  disabled={isUploading}
-                />
-                <label
-                  htmlFor="file-upload-input"
-                  style={{
-                    width: "74px",
-                    height: "74px",
-                    border: "1px dashed var(--border)",
-                    borderRadius: "8px",
-                    display: "flex",
-                    flexDirection: "column",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    cursor: isUploading ? "not-allowed" : "pointer",
-                    background: "var(--surface-1)",
-                    color: "var(--text-secondary)",
-                    fontSize: "11px",
-                    margin: 0,
-                  }}
-                >
-                  <i className="ti ti-plus" style={{ fontSize: "18px", marginBottom: "4px" }}></i>
-                  Add
-                </label>
-                {previewUrls.map((url, idx) => (
-                  <div key={idx} style={{ position: "relative", width: "74px", height: "74px" }}>
-                    <img
-                      src={url}
-                      alt="Thumbnail Preview"
-                      style={{
-                        width: "100%",
-                        height: "100%",
-                        objectFit: "cover",
-                        borderRadius: "8px",
-                        border: "0.5px solid var(--border)",
-                      }}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveFile(idx)}
-                      disabled={isUploading}
-                      style={{
-                        position: "absolute",
-                        top: "-4px",
-                        right: "-4px",
-                        background: "#ef4444",
-                        color: "#fff",
-                        border: "none",
-                        borderRadius: "50%",
-                        width: "16px",
-                        height: "16px",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        cursor: "pointer",
-                        fontSize: "10px",
-                        padding: 0,
-                      }}
-                    >
-                      ×
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </div>
-
             <div className="form-row">
-              <div className="form-group">
+              <div className="form-group col">
                 <label htmlFor="price">Price (KSh)</label>
                 <input
                   id="price"
                   type="text"
                   placeholder="e.g. 145000"
                   value={priceInput}
-                  onChange={(e) => setPriceInput(e.target.value.replace(/[^0-9]/g, ""))}
+                  onChange={(e) => setPriceInput(e.target.value)}
                   required
                 />
               </div>
 
-              <div className="form-group">
+              <div className="form-group col">
                 <label htmlFor="category">Category</label>
                 <select
                   id="category"
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
                 >
-                  {CATEGORIES.filter(c => c !== "All").map(c => (
-                    <option key={c} value={c}>{c}</option>
+                  {CATEGORIES.filter(c => c !== "All").map((cat) => (
+                    <option key={cat} value={cat}>
+                      {cat}
+                    </option>
                   ))}
                 </select>
               </div>
             </div>
 
             <div className="form-row">
-              <div className="form-group">
-                <label htmlFor="condition">Condition</label>
+              <div className="form-group col">
+                <label htmlFor="badge">Condition</label>
                 <select
-                  id="condition"
+                  id="badge"
                   value={badge}
                   onChange={(e) => setBadge(e.target.value as any)}
                 >
-                  <option value="New">New</option>
-                  <option value="Used">Used</option>
+                  <option value="New">New (Brand New)</option>
+                  <option value="Used">Used (Second hand)</option>
                   <option value="Refurb">Refurbished</option>
                 </select>
               </div>
 
-              <div className="form-group">
+              <div className="form-group col">
                 <label htmlFor="sellerType">Seller Type</label>
                 <select
                   id="sellerType"
@@ -302,16 +274,16 @@ export const PostAdModal: React.FC<PostAdModalProps> = ({
                   onChange={(e) => setSellerType(e.target.value as any)}
                 >
                   <option value="Individual">Individual</option>
-                  <option value="Shop">Shop (Dealer)</option>
+                  <option value="Shop">Business Shop / Dealer</option>
                 </select>
               </div>
             </div>
 
             <div className="form-row">
-              <div className="form-group">
-                <label htmlFor="location">City</label>
+              <div className="form-group col">
+                <label htmlFor="locationKey">Region/City</label>
                 <select
-                  id="location"
+                  id="locationKey"
                   value={locationKey}
                   onChange={(e) => setLocationKey(e.target.value)}
                 >
@@ -323,12 +295,12 @@ export const PostAdModal: React.FC<PostAdModalProps> = ({
                 </select>
               </div>
 
-              <div className="form-group">
-                <label htmlFor="neighborhood">Neighborhood / Area</label>
+              <div className="form-group col">
+                <label htmlFor="specificLoc">Specific Area/Street</label>
                 <input
-                  id="neighborhood"
+                  id="specificLoc"
                   type="text"
-                  placeholder="e.g. Westlands"
+                  placeholder="e.g. Westlands, Moi Avenue"
                   value={specificLoc}
                   onChange={(e) => setSpecificLoc(e.target.value)}
                 />
@@ -336,17 +308,105 @@ export const PostAdModal: React.FC<PostAdModalProps> = ({
             </div>
 
             <div className="form-group">
-              <label htmlFor="desc">Description</label>
+              <label htmlFor="description">Listing Description</label>
               <textarea
-                id="desc"
-                rows={3}
-                placeholder="Describe your item in detail..."
+                id="description"
+                placeholder="Describe your item details, accessories included, or contact notes..."
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
+                rows={3}
               />
             </div>
 
-            <div className="form-group" style={{ display: "flex", alignItems: "center", gap: "8px", margin: "10px 0" }}>
+            {/* Multiple Photos upload */}
+            <div className="form-group">
+              <label style={{ fontWeight: 600, display: "block", marginBottom: "6px" }}>
+                Add Product Photos (Max 5)
+              </label>
+              <input
+                type="file"
+                accept="image/*"
+                multiple
+                onChange={handleFileChange}
+                style={{ display: "none" }}
+                id="file-upload-input"
+                disabled={previewUrls.length >= 5}
+              />
+              <label
+                htmlFor="file-upload-input"
+                className="btn btn-secondary"
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "6px",
+                  cursor: previewUrls.length >= 5 ? "not-allowed" : "pointer",
+                  opacity: previewUrls.length >= 5 ? 0.6 : 1,
+                  padding: "8px 12px",
+                  fontSize: "12px",
+                }}
+              >
+                <i className="ti ti-camera" aria-hidden="true"></i> Select Photo Files
+              </label>
+
+              {previewUrls.length > 0 && (
+                <div
+                  style={{
+                    display: "flex",
+                    gap: "10px",
+                    flexWrap: "wrap",
+                    marginTop: "12px",
+                  }}
+                >
+                  {previewUrls.map((url, index) => (
+                    <div
+                      key={index}
+                      style={{
+                        position: "relative",
+                        width: "70px",
+                        height: "70px",
+                        borderRadius: "6px",
+                        overflow: "hidden",
+                        border: "1px solid var(--border)",
+                      }}
+                    >
+                      <img
+                        src={url}
+                        alt={`preview-${index}`}
+                        style={{
+                          width: "100%",
+                          height: "100%",
+                          objectFit: "cover",
+                        }}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveFile(index)}
+                        style={{
+                          position: "absolute",
+                          top: "2px",
+                          right: "2px",
+                          width: "16px",
+                          height: "16px",
+                          borderRadius: "50%",
+                          background: "rgba(239, 68, 68, 0.9)",
+                          color: "#fff",
+                          border: "none",
+                          fontSize: "10px",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          cursor: "pointer",
+                        }}
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="form-group checkbox-group" style={{ display: "flex", alignItems: "center", gap: "8px", marginTop: "12px" }}>
               <input
                 id="promoted"
                 type="checkbox"
@@ -365,7 +425,7 @@ export const PostAdModal: React.FC<PostAdModalProps> = ({
               Cancel
             </button>
             <button type="submit" className="btn btn-primary" disabled={isUploading}>
-              {isUploading ? "Uploading & Publishing..." : "Publish Ad"}
+              {isUploading ? "Uploading & Saving..." : (editingListing ? "Save Changes" : "Publish Ad")}
             </button>
           </div>
         </form>

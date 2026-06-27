@@ -414,6 +414,47 @@ function App() {
     setCurrentPage(1);
   };
 
+  // Edit Listing Details (Admin Only)
+  const handleEditListing = async (updatedListing: Listing) => {
+    try {
+      const response = await fetch(`${API_URL}/api/listings/${updatedListing.id}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          emoji: updatedListing.emoji,
+          title: updatedListing.title,
+          price: updatedListing.price,
+          priceVal: updatedListing.priceVal,
+          loc: updatedListing.loc,
+          locationKey: updatedListing.locationKey,
+          badge: updatedListing.badge,
+          promoted: updatedListing.promoted,
+          category: updatedListing.category,
+          sellerType: updatedListing.sellerType,
+          description: updatedListing.description,
+          status: updatedListing.status,
+          images: updatedListing.images || [],
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to edit listing details");
+      }
+
+      const updated: Listing = await response.json();
+      setBackendListings((prev) => prev.map((l) => (l.id === updated.id ? updated : l)));
+      setListings((prev) => prev.map((l) => (l.id === updated.id ? updated : l)));
+      addActivity(`Listing <strong>"${updated.title}"</strong> updated successfully`, "#1a7f4b");
+    } catch (err) {
+      console.warn("Could not edit listing on backend, saving locally. Error:", err);
+      setListings((prev) => prev.map((l) => (l.id === updatedListing.id ? updatedListing : l)));
+      addActivity(`Listing <strong>"${updatedListing.title}"</strong> updated (local)`, "#185fa5");
+    }
+  };
+
   // Delete Listing (Admin Only, passes Token)
   const handleDeleteListing = async (id: string) => {
     const listingToDelete = (isBackendConnected ? backendListings : listings).find(l => l.id === id);
@@ -610,6 +651,8 @@ function App() {
         onLogout={handleLogout}
         orders={orders}
         onUpdateOrderStatus={handleUpdateOrderStatus}
+        onAddListing={handleAddListing}
+        onEditListing={handleEditListing}
       />
     );
   }
