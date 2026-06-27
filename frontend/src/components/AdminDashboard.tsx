@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from "react";
-import type { Listing } from "../types";
+import type { Listing, Order } from "../types";
 
 interface AdminDashboardProps {
   listings: Listing[];
@@ -7,6 +7,10 @@ interface AdminDashboardProps {
   onUpdateStatus: (id: string, status: string) => void;
   onBackToMarket: () => void;
   activities: Array<{ color: string; text: string; time: string }>;
+  token: string;
+  onLogout: () => void;
+  orders: Order[];
+  onUpdateOrderStatus: (id: number, status: string) => void;
 }
 
 interface MockUser {
@@ -40,12 +44,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   onUpdateStatus,
   onBackToMarket,
   activities,
+  token,
+  onLogout,
+  orders,
+  onUpdateOrderStatus,
 }) => {
   const [adminSearch, setAdminSearch] = useState("");
   const [activeTab, setActiveTab] = useState("Dashboard");
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
-  // ---- Mock Data States ----
+  // ---- Mock States (Local admin controls) ----
   
   // 1. Users
   const [users, setUsers] = useState<MockUser[]>([
@@ -57,7 +65,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     { id: "106", name: "TechResale", role: "Verified Shop", joined: "10 days ago", listingsCount: 11, status: "Active" },
   ]);
 
-  // 2. Reports (linked to actual flagged ads where possible, plus mock items)
+  // 2. Mock Reports
   const [reports, setReports] = useState<MockReport[]>([
     { id: "r1", listingId: "2", title: "iPhone 15 128GB Blue", seller: "Kilimani, NBI", reason: "Suspected fake item/scam description", reportedBy: "user_890", time: "15 min ago" },
     { id: "r2", listingId: "5", title: "iPhone 15 128GB Pink", seller: "Thika, NBI", reason: "Inaccurate pricing listed", reportedBy: "user_744", time: "2 hrs ago" },
@@ -88,9 +96,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
   const [settingsSavedMsg, setSettingsSavedMsg] = useState(false);
 
-  // ---- End Mock Data States ----
+  // ---- End Mock States ----
 
-  // Calculate dynamic stats
+  // Calculate stats dynamically
   const stats = useMemo(() => {
     const total = listings.length;
     const active = listings.filter((l) => l.status === "active" || !l.status).length;
@@ -108,7 +116,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     return { total, active, pending, flagged, totalValue: formattedVal };
   }, [listings]);
 
-  // Filter listings based on search
+  // Filter listings based on search in dashboard
   const searchedListings = useMemo(() => {
     if (!adminSearch.trim()) return listings;
     const q = adminSearch.toLowerCase();
@@ -137,7 +145,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     return categories.filter((c) => c.name.toLowerCase().includes(q));
   }, [categories, adminSearch]);
 
-  // Category distribution for charts
+  // Filtered Orders
+  const searchedOrders = useMemo(() => {
+    const safe = Array.isArray(orders) ? orders : [];
+    if (!adminSearch.trim()) return safe;
+    const q = adminSearch.toLowerCase();
+    return safe.filter(
+      (o) =>
+        o.customer_name.toLowerCase().includes(q) ||
+        o.customer_phone.toLowerCase().includes(q) ||
+        o.delivery_address.toLowerCase().includes(q) ||
+        o.listing_id.toLowerCase().includes(q)
+    );
+  }, [orders, adminSearch]);
+
+  // Category distribution counts
   const categoryCounts = useMemo(() => {
     const counts: Record<string, number> = {};
     listings.forEach((l) => {
@@ -160,8 +182,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     removed: "admin-pill-removed",
   };
 
-  // ---- User Actions ----
-  
+  const orderPillClasses: Record<string, string> = {
+    Pending: "admin-pill-pending",
+    Dispatched: "admin-pill-active",
+    Delivered: "admin-pill-active",
+    Cancelled: "admin-pill-removed",
+  };
+
+  // Toggle user status
   const toggleUserStatus = (userId: string) => {
     setUsers((prev) =>
       prev.map((u) => {
@@ -174,6 +202,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     );
   };
 
+  // Toggle Category
   const toggleCategoryStatus = (catName: string) => {
     setCategories((prev) =>
       prev.map((c) => (c.name === catName ? { ...c, active: !c.active } : c))
@@ -186,16 +215,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     setTimeout(() => setSettingsSavedMsg(false), 3000);
   };
 
-  // ---- Render Sub-Views based on activeTab ----
-
+  // Render Sub-Views based on activeTab
   const renderTabContent = () => {
     switch (activeTab) {
       
-      // 1. DASHBOARD TAB
+      // 1. DASHBOARD OVERVIEW
       case "Dashboard":
         return (
           <>
-            {/* Metrics */}
+            {/* Metrics Widget Grid */}
             <div className="admin-metrics">
               <div className="admin-metric-card" style={{ cursor: "pointer" }} onClick={() => setActiveTab("Listings")}>
                 <div className="admin-mc-label">
@@ -203,17 +231,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 </div>
                 <div className="admin-mc-value">{stats.total}</div>
                 <div className="admin-mc-delta admin-delta-up">
-                  <i className="ti ti-arrow-right" aria-hidden="true"></i> Manage items view
+                  <i className="ti ti-arrow-right" aria-hidden="true"></i> Manage catalog
                 </div>
               </div>
               
-              <div className="admin-metric-card" style={{ cursor: "pointer" }} onClick={() => setActiveTab("Users")}>
+              <div className="admin-metric-card" style={{ cursor: "pointer" }} onClick={() => setActiveTab("Orders")}>
                 <div className="admin-mc-label">
-                  Active Users <i className="ti ti-users" aria-hidden="true"></i>
+                  Placed Orders <i className="ti ti-shopping-cart" aria-hidden="true"></i>
                 </div>
-                <div className="admin-mc-value">{users.filter(u => u.status === "Active").length}</div>
-                <div className="admin-mc-delta admin-delta-up">
-                  <i className="ti ti-arrow-right" aria-hidden="true"></i> Moderation panel
+                <div className="admin-mc-value">{(orders || []).length}</div>
+                <div className="admin-mc-delta admin-delta-up" style={{ color: "#047857" }}>
+                  <i className="ti ti-arrow-right" aria-hidden="true"></i> Dispatch dashboard
                 </div>
               </div>
 
@@ -332,9 +360,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         </td>
                         <td>
                           <div className="admin-td-user">
-                            <span className="admin-avatar-sm">
-                              {(listing.seller || "AD").slice(0, 2).toUpperCase()}
-                            </span>
+                            <span className="admin-avatar-sm">{(listing.seller || "AD").slice(0, 2).toUpperCase()}</span>
                             {listing.seller || "Admin User"}
                           </div>
                         </td>
@@ -492,7 +518,108 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </div>
         );
 
-      // 3. USERS TAB
+      // 3. ORDERS TAB (Cash-on-Delivery)
+      case "Orders":
+        return (
+          <div className="admin-card">
+            <div className="admin-card-head">
+              <span className="admin-card-title">Manage Delivery Orders ({searchedOrders.length})</span>
+            </div>
+            
+            <div className="admin-table-wrap">
+              <table className="admin-table">
+                <thead>
+                  <tr>
+                    <th>Order ID</th>
+                    <th>Customer Details</th>
+                    <th>Listing ID</th>
+                    <th>Delivery Address</th>
+                    <th>Delivery Notes</th>
+                    <th>Status</th>
+                    <th style={{ textAlign: "right" }}>Resolution Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {searchedOrders.map((order) => (
+                    <tr key={order.id}>
+                      <td style={{ fontWeight: 600 }}>#{order.id}</td>
+                      <td>
+                        <div style={{ fontWeight: 600 }}>{order.customer_name}</div>
+                        <div style={{ fontSize: "11px", color: "var(--text-muted)" }}>{order.customer_phone}</div>
+                      </td>
+                      <td style={{ fontWeight: 500 }}>ID: {order.listing_id}</td>
+                      <td>{order.delivery_address}</td>
+                      <td style={{ fontStyle: "italic", fontSize: "12px" }}>{order.delivery_notes || "None"}</td>
+                      <td>
+                        <span className={`admin-status-pill ${orderPillClasses[order.status]}`}>
+                          {order.status}
+                        </span>
+                      </td>
+                      <td style={{ textAlign: "right" }}>
+                        <div style={{ display: "flex", justifyContent: "flex-end", gap: "6px" }}>
+                          {order.status === "Pending" && (
+                            <button
+                              className="btn"
+                              style={{
+                                padding: "4px 8px",
+                                fontSize: "11px",
+                                backgroundColor: "#e0f2fe",
+                                color: "#0369a1",
+                                border: "none",
+                              }}
+                              onClick={() => onUpdateOrderStatus(order.id, "Dispatched")}
+                            >
+                              Dispatch
+                            </button>
+                          )}
+                          {order.status === "Dispatched" && (
+                            <button
+                              className="btn"
+                              style={{
+                                padding: "4px 8px",
+                                fontSize: "11px",
+                                backgroundColor: "#e8f5ee",
+                                color: "#145f38",
+                                border: "none",
+                              }}
+                              onClick={() => onUpdateOrderStatus(order.id, "Delivered")}
+                            >
+                              Complete
+                            </button>
+                          )}
+                          {order.status !== "Delivered" && order.status !== "Cancelled" && (
+                            <button
+                              className="btn"
+                              style={{
+                                padding: "4px 8px",
+                                fontSize: "11px",
+                                backgroundColor: "#fee2e2",
+                                color: "#991b1b",
+                                border: "none",
+                              }}
+                              onClick={() => onUpdateOrderStatus(order.id, "Cancelled")}
+                            >
+                              Cancel
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                  {searchedOrders.length === 0 && (
+                    <tr>
+                      <td colSpan={7} style={{ textAlign: "center", padding: "20px", color: "var(--text-muted)" }}>
+                        No orders placed.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        );
+
+      // 4. USERS TAB
       case "Users":
         return (
           <div className="admin-card">
@@ -555,7 +682,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </div>
         );
 
-      // 4. REPORTS TAB
+      // 5. REPORTS TAB
       case "Reports":
         return (
           <div className="admin-card">
@@ -636,7 +763,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </div>
         );
 
-      // 5. CATEGORIES TAB
+      // 6. CATEGORIES TAB
       case "Categories":
         return (
           <div className="admin-card">
@@ -693,7 +820,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </div>
         );
 
-      // 6. FEATURED ADS TAB
+      // 7. FEATURED ADS TAB
       case "Featured":
         const promotedListings = listings.filter(l => l.promoted);
         return (
@@ -740,7 +867,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                               color: "#991b1b",
                               border: "none",
                             }}
-                            onClick={() => onUpdateStatus(l.id, "active")} // Disable promotion by setting promoted to false (simulated by toggle)
+                            onClick={() => onUpdateStatus(l.id, "active")}
                           >
                             Stop Campaign
                           </button>
@@ -754,7 +881,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </div>
         );
 
-      // 7. SETTINGS TAB
+      // 8. SETTINGS TAB
       case "Settings":
         return (
           <div className="admin-card" style={{ maxWidth: "600px" }}>
@@ -873,6 +1000,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           <span className="admin-s-badge">{listings.length}</span>
         </a>
         <a
+          className={`admin-s-item ${activeTab === "Orders" ? "active" : ""}`}
+          onClick={() => {
+            setActiveTab("Orders");
+            setAdminSearch("");
+            setIsMobileMenuOpen(false);
+          }}
+        >
+          <i className="ti ti-shopping-cart" aria-hidden="true"></i> Orders{" "}
+          <span className="admin-s-badge" style={{ backgroundColor: "#10b981" }}>{(orders || []).length}</span>
+        </a>
+        <a
           className={`admin-s-item ${activeTab === "Users" ? "active" : ""}`}
           onClick={() => {
             setActiveTab("Users");
@@ -932,7 +1070,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         </a>
 
         <div className="admin-s-footer">
-          <div className="admin-s-user" onClick={onBackToMarket}>
+          <div className="admin-s-user" onClick={onLogout} title={`Log out (Session: ${token.slice(0, 10)}...)`}>
             <div className="admin-s-avatar">AD</div>
             <div>
               <div className="admin-s-uname">Admin User</div>
@@ -972,7 +1110,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             
             <div className="admin-tb-icon-btn" aria-label="Notifications">
               <i className="ti ti-bell" aria-hidden="true"></i>
-              {reports.length > 0 && <span className="admin-notif-dot"></span>}
+              {(reports.length > 0 || (orders || []).some(o => o.status === "Pending")) && <span className="admin-notif-dot"></span>}
             </div>
 
             <button

@@ -1,18 +1,14 @@
-from fastapi import APIRouter, Query, HTTPException, status
+from fastapi import APIRouter, Query, HTTPException, status, Depends
+from sqlalchemy.orm import Session
+from sqlalchemy import or_
 from typing import List, Optional
 
+from app.db.session import get_db
+from app.db.models import Listing as DBListing
 from app.models import Listing, ListingCreate
-from app.database import listings_db
+from app.core.security import get_current_admin
 
 router = APIRouter()
-
-# Helper to normalize database items on read
-def normalize_item(item: dict) -> dict:
-    if "status" not in item:
-        item["status"] = "active"
-    if "seller" not in item:
-        item["seller"] = "AutoHub KE" if item.get("promoted") else "James M."
-    return item
 
 @router.get("", response_model=List[Listing])
 def get_listings(
@@ -25,105 +21,139 @@ def get_listings(
     min_price: Optional[int] = None,
     max_price: Optional[int] = None,
     sort_by: str = "relevant",
-    status_filter: Optional[str] = "active" # Default to active listings only
+    status_filter: Optional[str] = "active",
+    db: Session = Depends(get_db)
 ):
-    # Normalize database items
-    normalized_db = [normalize_item(item) for item in listings_db]
-    filtered = normalized_db.copy()
+    query = db.query(DBListing)
 
     # 1. Status Filter
     if status_filter and status_filter.lower() != "all":
-        filtered = [item for item in filtered if item["status"] == status_filter]
+        query = query.filter(DBListing.status == status_filter.lower())
 
     # 2. Search Query
     if q and q.strip():
-        query_val = q.strip().lower()
-        filtered = [
-            item for item in filtered 
-            if query_val in item["title"].lower() or query_val in item.get("description", "").lower()
-        ]
+        term = f"%{q.strip().lower()}%"
+        query = query.filter(
+            or_(
+                DBListing.title.ilike(term),
+                DBListing.description.ilike(term)
+            )
+        )
 
     # 3. Search Topbar Location
     if search_loc and search_loc != "All":
-        filtered = [item for item in filtered if item["locationKey"] == search_loc]
+        query = query.filter(DBListing.locationKey == search_loc)
 
     # 4. Category Bar Filter
     if category and category != "All":
-        filtered = [item for item in filtered if item["category"] == category]
+        query = query.filter(DBListing.category == category)
 
     # 5. Condition Checkboxes
     if condition:
-        filtered = [item for item in filtered if item["badge"] in condition]
+        query = query.filter(DBListing.badge.in_(condition))
 
-    # 6. Price Min/Max Range
+    # 6. Price Range
     if min_price is not None:
-        filtered = [item for item in filtered if item["priceVal"] >= min_price]
+        query = query.filter(DBListing.priceVal >= min_price)
     if max_price is not None:
-        filtered = [item for item in filtered if item["priceVal"] <= max_price]
+        query = query.filter(DBListing.priceVal <= max_price)
 
     # 7. Sidebar Locations Checkboxes
     if location:
-        filtered = [item for item in filtered if item["locationKey"] in location]
+        query = query.filter(DBListing.locationKey.in_(location))
 
     # 8. Seller Types Checkboxes
     if seller_type:
-        filtered = [item for item in filtered if item["sellerType"] in seller_type]
+        query = query.filter(DBListing.sellerType.in_(seller_type))
 
     # Sorting
     if sort_by == "relevant":
-        filtered.sort(
-            key=lambda x: (not x.get("promoted", False), -int(x["id"]) if x["id"].isdigit() else 0)
-        )
+        # Promoted first, then newer items
+        query = query.order_by(DBListing.promoted.desc(), DBListing.id.desc())
     elif sort_by == "newest":
-        filtered.sort(
-            key=lambda x: -int(x["id"]) if x["id"].isdigit() else 0
-        )
+        query = query.order_by(DBListing.id.desc())
     elif sort_by == "price_asc":
-        filtered.sort(key=lambda x: x["priceVal"])
+        query = query.order_by(DBListing.priceVal.asc())
     elif sort_by == "price_desc":
-        filtered.sort(key=lambda x: -x["priceVal"])
+        query = query.order_by(DBListing.priceVal.desc())
 
-    return filtered
+    return query.all()
 
 @router.post("", response_model=Listing, status_code=status.HTTP_201_CREATED)
-def create_listing(listing_in: ListingCreate):
-    existing_ids = [int(item["id"]) for item in listings_db if item["id"].isdigit()]
-    next_id = str(max(existing_ids) + 1) if existing_ids else "1"
+def create_listing(
+    listing_in: ListingCreate, 
+    db: Session = Depends(get_db)
+):
+    # Find next incremental ID value safely
+    ids = db.query(DBListing.id).all()
+    max_val = 0
+    for id_tup in ids:
+        val = id_tup[0]
+        if val.isdigit():
+            max_val = max(max_val, int(val))
+    next_id = str(max_val + 1)
     
-    new_listing = listing_in.dict()
-    new_listing["id"] = next_id
-    new_listing["time"] = "Just now"
-    
-    listings_db.insert(0, new_listing)
-    return new_listing
+    db_listing = DBListing(
+        id=next_id,
+        emoji=listing_in.emoji,
+        title=listing_in.title,
+        price=listing_in.price,
+        priceVal=listing_in.priceVal,
+        loc=listing_in.loc,
+        locationKey=listing_in.locationKey,
+        badge=listing_in.badge,
+        promoted=listing_in.promoted,
+        category=listing_in.category,
+        sellerType=listing_in.sellerType,
+        description=listing_in.description or "",
+        status="active",
+        seller=listing_in.seller or "Admin User",
+        images=listing_in.images or [],
+        time="Just now"
+    )
+    db.add(db_listing)
+    db.commit()
+    db.refresh(db_listing)
+    return db_listing
 
 @router.delete("/{listing_id}", status_code=status.HTTP_200_OK)
-def delete_listing(listing_id: str):
-    global listings_db
-    for index, item in enumerate(listings_db):
-        if item["id"] == listing_id:
-            listings_db.pop(index)
-            return {"detail": "Listing deleted successfully", "id": listing_id}
-            
-    raise HTTPException(
-        status_code=status.HTTP_404_NOT_FOUND,
-        detail=f"Listing with ID {listing_id} not found"
-    )
+def delete_listing(
+    listing_id: str, 
+    db: Session = Depends(get_db),
+    current_admin=Depends(get_current_admin)
+):
+    db_listing = db.query(DBListing).filter(DBListing.id == listing_id).first()
+    if not db_listing:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Listing with ID {listing_id} not found"
+        )
+        
+    db.delete(db_listing)
+    db.commit()
+    return {"detail": "Listing deleted successfully", "id": listing_id}
 
 @router.put("/{listing_id}/status", response_model=Listing, status_code=status.HTTP_200_OK)
-def update_listing_status(listing_id: str, status_val: str):
+def update_listing_status(
+    listing_id: str, 
+    status_val: str, 
+    db: Session = Depends(get_db),
+    current_admin=Depends(get_current_admin)
+):
     if status_val not in ["active", "pending", "flagged", "removed"]:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Invalid status. Must be active, pending, flagged, or removed"
         )
         
-    for item in listings_db:
-        if item["id"] == listing_id:
-            item["status"] = status_val
-            return normalize_item(item)
-            
-    raise HTTPException(
-        status_code=status.HTTP_404_NOT_FOUND,
-        detail=f"Listing with ID {listing_id} not found"
-    )
+    db_listing = db.query(DBListing).filter(DBListing.id == listing_id).first()
+    if not db_listing:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Listing with ID {listing_id} not found"
+        )
+        
+    db_listing.status = status_val
+    db.commit()
+    db.refresh(db_listing)
+    return db_listing

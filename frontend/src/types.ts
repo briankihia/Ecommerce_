@@ -14,6 +14,7 @@ export interface Listing {
   description?: string;
   status?: string;
   seller?: string;
+  images?: string[]; // Multiple image URLs
 }
 
 export interface FilterState {
@@ -35,4 +36,15 @@ export interface FilterState {
     Individual: boolean;
     Shop: boolean;
   };
+}
+
+export interface Order {
+  id: number;
+  listing_id: string;
+  customer_name: string;
+  customer_phone: string;
+  delivery_address: string;
+  delivery_notes?: string;
+  status: "Pending" | "Dispatched" | "Delivered" | "Cancelled";
+  created_at: string;
 }

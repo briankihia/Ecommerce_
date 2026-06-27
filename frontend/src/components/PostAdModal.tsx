@@ -5,7 +5,7 @@ import { CATEGORIES } from "./CategoryBar";
 interface PostAdModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onAddListing: (newListing: Listing) => void;
+  onAddListing: (newListing: Listing) => Promise<void>;
 }
 
 const CATEGORY_EMOJIS: Record<string, string> = {
@@ -21,6 +21,8 @@ const CATEGORY_EMOJIS: Record<string, string> = {
   "Agriculture": "🌾",
 };
 
+const API_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
+
 export const PostAdModal: React.FC<PostAdModalProps> = ({
   isOpen,
   onClose,
@@ -35,6 +37,11 @@ export const PostAdModal: React.FC<PostAdModalProps> = ({
   const [sellerType, setSellerType] = useState<"Individual" | "Shop">("Individual");
   const [description, setDescription] = useState("");
   const [promoted, setPromoted] = useState(false);
+  
+  // Multiple image upload states
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const [previewUrls, setPreviewUrls] = useState<string[]>([]);
+  const [isUploading, setIsUploading] = useState(false);
 
   // Reset fields on modal open
   useEffect(() => {
@@ -48,23 +55,70 @@ export const PostAdModal: React.FC<PostAdModalProps> = ({
       setSellerType("Individual");
       setDescription("");
       setPromoted(false);
+      setSelectedFiles([]);
+      setPreviewUrls([]);
+      setIsUploading(false);
     }
   }, [isOpen]);
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  // Handle files selection
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files) {
+      const filesArray = Array.from(e.target.files);
+      setSelectedFiles((prev) => [...prev, ...filesArray].slice(0, 5)); // max 5 images
+      
+      const newPreviews = filesArray.map((file) => URL.createObjectURL(file));
+      setPreviewUrls((prev) => [...prev, ...newPreviews].slice(0, 5));
+    }
+  };
+
+  // Remove selected file from queue
+  const handleRemoveFile = (index: number) => {
+    setSelectedFiles((prev) => prev.filter((_, i) => i !== index));
+    // Revoke the object URL to free memory
+    URL.revokeObjectURL(previewUrls[index]);
+    setPreviewUrls((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title || !priceInput) {
       alert("Please fill in the title and price.");
       return;
     }
 
+    setIsUploading(true);
+    let uploadedUrls: string[] = [];
+
+    // 1. Upload files first if any are selected
+    if (selectedFiles.length > 0) {
+      const formData = new FormData();
+      selectedFiles.forEach((file) => {
+        formData.append("files", file);
+      });
+
+      try {
+        const response = await fetch(`${API_URL}/api/upload`, {
+          method: "POST",
+          body: formData,
+        });
+
+        if (!response.ok) {
+          throw new Error("Failed to upload product images.");
+        }
+
+        uploadedUrls = await response.json();
+      } catch (err: any) {
+        alert(err.message || "Image upload failed. Submitting product without custom images.");
+      }
+    }
+
     const priceNum = parseInt(priceInput.replace(/[^0-9]/g, "")) || 0;
     const formattedPrice = `KSh ${priceNum.toLocaleString()}`;
     const emoji = CATEGORY_EMOJIS[category] || "🏷️";
     
-    // Format neighborhood/specific area
     let locText = specificLoc.trim();
     if (!locText) {
       locText = locationKey === "Nairobi" ? "CBD, NBI" : locationKey;
@@ -86,15 +140,22 @@ export const PostAdModal: React.FC<PostAdModalProps> = ({
       category,
       sellerType,
       description,
+      images: uploadedUrls,
     };
 
-    onAddListing(newListing);
-    onClose();
+    try {
+      await onAddListing(newListing);
+      onClose();
+    } catch (error) {
+      console.error(error);
+    } finally {
+      setIsUploading(false);
+    }
   };
 
   return (
     <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+      <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: "540px" }}>
         <div className="modal-header">
           <h3>Post New Listing</h3>
           <button className="modal-close" onClick={onClose} aria-label="Close modal">
@@ -109,11 +170,87 @@ export const PostAdModal: React.FC<PostAdModalProps> = ({
               <input
                 id="title"
                 type="text"
-                placeholder="e.g. iPhone 15 Pro Max 256GB"
+                placeholder="e.g. iPhone 15 Pro Max 256GB Space Black"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 required
               />
+            </div>
+
+            {/* Images upload row */}
+            <div className="form-group" style={{ marginBottom: "16px" }}>
+              <label style={{ display: "block", marginBottom: "6px" }}>Product Images (Up to 5 images)</label>
+              <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                <input
+                  type="file"
+                  multiple
+                  accept="image/*"
+                  onChange={handleFileChange}
+                  style={{ display: "none" }}
+                  id="file-upload-input"
+                  disabled={isUploading}
+                />
+                <label
+                  htmlFor="file-upload-input"
+                  style={{
+                    width: "74px",
+                    height: "74px",
+                    border: "1px dashed var(--border)",
+                    borderRadius: "8px",
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    cursor: isUploading ? "not-allowed" : "pointer",
+                    background: "var(--surface-1)",
+                    color: "var(--text-secondary)",
+                    fontSize: "11px",
+                    margin: 0,
+                  }}
+                >
+                  <i className="ti ti-plus" style={{ fontSize: "18px", marginBottom: "4px" }}></i>
+                  Add
+                </label>
+                {previewUrls.map((url, idx) => (
+                  <div key={idx} style={{ position: "relative", width: "74px", height: "74px" }}>
+                    <img
+                      src={url}
+                      alt="Thumbnail Preview"
+                      style={{
+                        width: "100%",
+                        height: "100%",
+                        objectFit: "cover",
+                        borderRadius: "8px",
+                        border: "0.5px solid var(--border)",
+                      }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveFile(idx)}
+                      disabled={isUploading}
+                      style={{
+                        position: "absolute",
+                        top: "-4px",
+                        right: "-4px",
+                        background: "#ef4444",
+                        color: "#fff",
+                        border: "none",
+                        borderRadius: "50%",
+                        width: "16px",
+                        height: "16px",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        cursor: "pointer",
+                        fontSize: "10px",
+                        padding: 0,
+                      }}
+                    >
+                      ×
+                    </button>
+                  </div>
+                ))}
+              </div>
             </div>
 
             <div className="form-row">
@@ -203,7 +340,7 @@ export const PostAdModal: React.FC<PostAdModalProps> = ({
               <textarea
                 id="desc"
                 rows={3}
-                placeholder="Describe your item..."
+                placeholder="Describe your item in detail..."
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
               />
@@ -224,11 +361,11 @@ export const PostAdModal: React.FC<PostAdModalProps> = ({
           </div>
 
           <div className="modal-footer">
-            <button type="button" className="btn btn-secondary" onClick={onClose}>
+            <button type="button" className="btn btn-secondary" onClick={onClose} disabled={isUploading}>
               Cancel
             </button>
-            <button type="submit" className="btn btn-primary">
-              Publish Ad
+            <button type="submit" className="btn btn-primary" disabled={isUploading}>
+              {isUploading ? "Uploading & Publishing..." : "Publish Ad"}
             </button>
           </div>
         </form>
