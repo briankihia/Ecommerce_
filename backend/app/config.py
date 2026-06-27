@@ -7,9 +7,11 @@ class Settings:
     
     # CORS Origins allowed to make requests
     ALLOWED_ORIGINS: list = [
-        "http://localhost:5173",      # Vite React server
-        "http://127.0.0.1:5173",
-        "http://localhost:3000",
+        origin.strip() for origin in os.environ.get(
+            "ALLOWED_ORIGINS",
+            "http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000"
+        ).split(",")
+        if origin.strip()
     ]
 
 settings = Settings()
