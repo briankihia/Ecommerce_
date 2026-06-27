@@ -42,4 +42,5 @@ class Order(Base):
     delivery_address = Column(String, nullable=False)
     delivery_notes = Column(Text, nullable=True)
     status = Column(String, default="Pending", nullable=False)  # Pending, Dispatched, Delivered, Cancelled
+    user_email = Column(String, nullable=True)
     created_at = Column(DateTime, default=datetime.datetime.utcnow)

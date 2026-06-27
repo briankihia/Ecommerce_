@@ -57,8 +57,9 @@ def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(
     user = db.query(User).filter(User.email == email).first()
     if not user:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="User not found"
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="User account no longer exists. Please sign in again.",
+            headers={"WWW-Authenticate": "Bearer"},
         )
     if user.status != "active":
         raise HTTPException(

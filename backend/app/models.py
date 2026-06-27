@@ -35,6 +35,7 @@ class OrderBase(BaseModel):
     customer_phone: str = Field(..., description="Customer's phone number")
     delivery_address: str = Field(..., description="Customer's delivery address")
     delivery_notes: Optional[str] = Field(default="", description="Any special delivery instructions")
+    user_email: Optional[str] = Field(default=None, description="Email of the user placing the order")
 
 class OrderCreate(OrderBase):
     pass

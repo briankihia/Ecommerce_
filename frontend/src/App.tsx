@@ -10,6 +10,7 @@ import { AdminDashboard } from "./components/AdminDashboard";
 import { AdminLogin } from "./components/AdminLogin";
 import { OrderPlacementModal } from "./components/OrderPlacementModal";
 import { UserAuthModal } from "./components/UserAuthModal";
+import { MyOrdersModal } from "./components/MyOrdersModal";
 import { initialListings } from "./mockData";
 import type { Listing, FilterState, Order } from "./types";
 
@@ -27,6 +28,7 @@ function App() {
   const [userToken, setUserToken] = useState<string | null>(localStorage.getItem("user_token"));
   const [userEmail, setUserEmail] = useState<string | null>(localStorage.getItem("user_email"));
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  const [isMyOrdersOpen, setIsMyOrdersOpen] = useState(false);
 
   // Listings catalog states
   const [listings, setListings] = useState<Listing[]>(initialListings);
@@ -99,10 +101,10 @@ function App() {
     ]);
   };
 
-  // Sync token to localstorage
   const handleLoginSuccess = (newToken: string) => {
     localStorage.setItem("admin_token", newToken);
     setToken(newToken);
+    setView("admin");
   };
 
   const handleLogout = () => {
@@ -111,13 +113,40 @@ function App() {
     setView("market");
   };
 
-  // Regular user sign in / sign out handlers
-  const handleUserAuthSuccess = (newToken: string, email: string) => {
+  // Regular user sign in / sign out handlers with Admin redirect triggers
+  const handleUserAuthSuccess = async (newToken: string, email: string) => {
+    try {
+      // 1. Fetch authenticated user profile to verify role
+      const response = await fetch(`${API_URL}/api/auth/me`, {
+        headers: {
+          "Authorization": `Bearer ${newToken}`,
+        },
+      });
+
+      if (response.ok) {
+        const profile = await response.json();
+        // 2. If the user role is admin, redirect to Admin view immediately
+        if (profile.role === "admin") {
+          handleLoginSuccess(newToken);
+          addActivity(`Admin user <strong>${email.split("@")[0]}</strong> signed in (redirected to dashboard)`, "#1a7f4b");
+          return;
+        }
+      }
+    } catch (err) {
+      console.error("Failed to check user profile role:", err);
+    }
+
+    // 3. Else, save customer token and continue
     localStorage.setItem("user_token", newToken);
     localStorage.setItem("user_email", email);
     setUserToken(newToken);
     setUserEmail(email);
     addActivity(`Customer <strong>${email.split("@")[0]}</strong> signed in`, "#2a78d6");
+    
+    // Proceed to open order placement if we had a pending checkout selection
+    if (orderTargetListing) {
+      setIsOrderModalOpen(true);
+    }
   };
 
   const handleUserSignOut = () => {
@@ -562,10 +591,10 @@ function App() {
           setCurrentPage(1);
         }}
         onPostClick={() => setIsPostModalOpen(true)}
-        onAdminClick={() => setView("admin")}
         userEmail={userEmail}
         onSignInClick={() => setIsAuthModalOpen(true)}
         onSignOutClick={handleUserSignOut}
+        onMyOrdersClick={() => setIsMyOrdersOpen(true)}
       />
 
       {/* Categories Horizontal Menu */}
@@ -686,6 +715,13 @@ function App() {
         isOpen={isAuthModalOpen}
         onClose={() => setIsAuthModalOpen(false)}
         onAuthSuccess={handleUserAuthSuccess}
+      />
+
+      {/* Logged in User Orders List Modal */}
+      <MyOrdersModal
+        isOpen={isMyOrdersOpen}
+        onClose={() => setIsMyOrdersOpen(false)}
+        userToken={userToken}
       />
     </>
   );
