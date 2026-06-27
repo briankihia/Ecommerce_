@@ -6,6 +6,7 @@ interface TopbarProps {
   searchLocation: string;
   setSearchLocation: (location: string) => void;
   onPostClick: () => void;
+  onAdminClick: () => void;
 }
 
 export const Topbar: React.FC<TopbarProps> = ({
@@ -14,6 +15,7 @@ export const Topbar: React.FC<TopbarProps> = ({
   searchLocation,
   setSearchLocation,
   onPostClick,
+  onAdminClick,
 }) => {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -58,6 +60,9 @@ export const Topbar: React.FC<TopbarProps> = ({
         </a>
         <a href="#messages" title="Messages">
           <i className="ti ti-message" aria-hidden="true"></i>
+        </a>
+        <a onClick={onAdminClick} title="Admin Portal" style={{ color: "var(--accent)", fontWeight: 600 }}>
+          <i className="ti ti-settings" aria-hidden="true"></i> Admin Panel
         </a>
         <a href="#signin" title="Sign In">
           <i className="ti ti-user" aria-hidden="true"></i> Sign in

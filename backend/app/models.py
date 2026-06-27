@@ -13,6 +13,8 @@ class ListingBase(BaseModel):
     category: str = Field(..., description="Category: Phones & Tablets, Electronics, etc.")
     sellerType: str = Field(..., description="Seller Type: Individual, Shop")
     description: Optional[str] = Field(default="", description="Detailed description of the listing")
+    status: str = Field(default="active", description="Listing status: active, pending, flagged, removed")
+    seller: str = Field(default="Admin User", description="Name of the seller")
 
 class ListingCreate(ListingBase):
     pass

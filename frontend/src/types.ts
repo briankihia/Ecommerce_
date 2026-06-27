@@ -12,6 +12,8 @@ export interface Listing {
   category: string; // e.g. "Phones & Tablets"
   sellerType: "Individual" | "Shop";
   description?: string;
+  status?: string;
+  seller?: string;
 }
 
 export interface FilterState {
