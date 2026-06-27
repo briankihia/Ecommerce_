@@ -20,7 +20,7 @@ def place_order(
     if not listing:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Listing with ID {order_in.listing_id} not found"
+            detail=f"Listing with ID {order_in.listing_id} not found in database"
         )
     
     new_order = Order(
@@ -28,30 +28,79 @@ def place_order(
         customer_name=order_in.customer_name,
         customer_phone=order_in.customer_phone,
         delivery_address=order_in.delivery_address,
-        delivery_notes=order_in.delivery_notes,
+        delivery_notes=order_in.delivery_notes or "",
         status="Pending",
         user_email=current_user.email
     )
     db.add(new_order)
     db.commit()
     db.refresh(new_order)
-    return new_order
+    
+    return OrderSchema(
+        id=new_order.id,
+        listing_id=new_order.listing_id,
+        customer_name=new_order.customer_name,
+        customer_phone=new_order.customer_phone,
+        delivery_address=new_order.delivery_address,
+        delivery_notes=new_order.delivery_notes or "",
+        status=new_order.status,
+        user_email=new_order.user_email,
+        created_at=new_order.created_at,
+        listing_title=listing.title,
+        listing_emoji=listing.emoji
+    )
 
 @router.get("/my", response_model=List[OrderSchema], status_code=status.HTTP_200_OK)
 def get_my_orders(
     db: Session = Depends(get_db),
     current_user = Depends(get_current_user)
 ):
-    # Returns only orders created by the currently authenticated customer
-    return db.query(Order).filter(Order.user_email == current_user.email).order_by(Order.created_at.desc()).all()
+    orders = db.query(Order).filter(Order.user_email == current_user.email).order_by(Order.created_at.desc()).all()
+    
+    result = []
+    for order in orders:
+        listing = db.query(Listing).filter(Listing.id == order.listing_id).first()
+        result.append(OrderSchema(
+            id=order.id,
+            listing_id=order.listing_id,
+            customer_name=order.customer_name,
+            customer_phone=order.customer_phone,
+            delivery_address=order.delivery_address,
+            delivery_notes=order.delivery_notes or "",
+            status=order.status,
+            user_email=order.user_email,
+            created_at=order.created_at,
+            listing_title=listing.title if listing else None,
+            listing_emoji=listing.emoji if listing else None
+        ))
+            
+    return result
 
 @router.get("", response_model=List[OrderSchema], status_code=status.HTTP_200_OK)
 def get_orders(
     db: Session = Depends(get_db),
     current_admin=Depends(get_current_admin)
 ):
-    # Returns all orders sorted by date desc (requires authenticated admin token)
-    return db.query(Order).order_by(Order.created_at.desc()).all()
+    orders = db.query(Order).order_by(Order.created_at.desc()).all()
+    
+    result = []
+    for order in orders:
+        listing = db.query(Listing).filter(Listing.id == order.listing_id).first()
+        result.append(OrderSchema(
+            id=order.id,
+            listing_id=order.listing_id,
+            customer_name=order.customer_name,
+            customer_phone=order.customer_phone,
+            delivery_address=order.delivery_address,
+            delivery_notes=order.delivery_notes or "",
+            status=order.status,
+            user_email=order.user_email,
+            created_at=order.created_at,
+            listing_title=listing.title if listing else None,
+            listing_emoji=listing.emoji if listing else None
+        ))
+            
+    return result
 
 @router.put("/{order_id}/status", response_model=OrderSchema, status_code=status.HTTP_200_OK)
 def update_order_status(
@@ -76,4 +125,18 @@ def update_order_status(
     db_order.status = status_val
     db.commit()
     db.refresh(db_order)
-    return db_order
+    
+    listing = db.query(Listing).filter(Listing.id == db_order.listing_id).first()
+    return OrderSchema(
+        id=db_order.id,
+        listing_id=db_order.listing_id,
+        customer_name=db_order.customer_name,
+        customer_phone=db_order.customer_phone,
+        delivery_address=db_order.delivery_address,
+        delivery_notes=db_order.delivery_notes or "",
+        status=db_order.status,
+        user_email=db_order.user_email,
+        created_at=db_order.created_at,
+        listing_title=listing.title if listing else None,
+        listing_emoji=listing.emoji if listing else None
+    )

@@ -47,4 +47,6 @@ export interface Order {
   delivery_notes?: string;
   status: "Pending" | "Dispatched" | "Delivered" | "Cancelled";
   created_at: string;
+  listing_title?: string;
+  listing_emoji?: string;
 }

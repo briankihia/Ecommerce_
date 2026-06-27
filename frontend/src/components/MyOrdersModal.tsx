@@ -39,6 +39,7 @@ export const MyOrdersModal: React.FC<MyOrdersModalProps> = ({
           }
           
           const data = await response.json();
+          console.log("[DEBUG MYORDERS CLIENT] Received orders array:", data);
           setOrders(Array.isArray(data) ? data : []);
         } catch (err: any) {
           setErrorMsg(err.message || "Failed to load orders");
@@ -175,16 +176,35 @@ export const MyOrdersModal: React.FC<MyOrdersModalProps> = ({
                   {getStatusBadge(order.status)}
                 </div>
 
-                <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
-                  <div style={{ fontSize: "13px", fontWeight: 600, color: "var(--text-primary)" }}>
-                    Product Listing Reference ID: {order.listing_id}
+                <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "10px",
+                      background: "var(--surface-1)",
+                      padding: "8px 12px",
+                      borderRadius: "6px",
+                      border: "0.5px solid var(--border)",
+                    }}
+                  >
+                    <span style={{ fontSize: "20px" }}>{order.listing_emoji || "📦"}</span>
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontSize: "13px", fontWeight: 700, color: "var(--text-primary)" }}>
+                        {order.listing_title || "Product Listing Reference"}
+                      </div>
+                      <div style={{ fontSize: "11px", color: "var(--text-muted)" }}>
+                        Listing ID: {order.listing_id}
+                      </div>
+                    </div>
                   </div>
+
                   <div style={{ fontSize: "12px", color: "var(--text-secondary)" }}>
-                    Address: {order.delivery_address}
+                    <strong>Address:</strong> {order.delivery_address}
                   </div>
                   {order.delivery_notes && (
                     <div style={{ fontSize: "11px", fontStyle: "italic", color: "var(--text-muted)" }}>
-                      Notes: {order.delivery_notes}
+                      <strong>Notes:</strong> {order.delivery_notes}
                     </div>
                   )}
                 </div>

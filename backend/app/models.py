@@ -44,6 +44,8 @@ class Order(OrderBase):
     id: int
     status: str = Field(default="Pending", description="Order status: Pending, Dispatched, Delivered, Cancelled")
     created_at: datetime.datetime
+    listing_title: Optional[str] = Field(default=None, description="Title of listing product")
+    listing_emoji: Optional[str] = Field(default=None, description="Emoji icon of listing category")
 
     model_config = {
         "from_attributes": True
