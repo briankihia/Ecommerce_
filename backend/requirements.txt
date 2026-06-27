@@ -8,3 +8,5 @@ passlib[bcrypt]
 python-multipart
 pillow
 bcrypt
+google-auth
+requests
