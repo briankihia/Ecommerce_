@@ -73,6 +73,10 @@ app.include_router(
     tags=["categories"]
 )
 
+@app.get("/health")
+def health():
+    return {"status": "ok"}
+
 @app.get("/")
 def root():
     return {
