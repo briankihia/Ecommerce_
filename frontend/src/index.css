@@ -1456,3 +1456,53 @@ body {
   margin-right: 8px;
 }
 
+.admin-storefront-btn {
+  background: var(--brand);
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  padding: 8px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: background 0.15s;
+}
+
+.admin-storefront-btn:hover {
+  background: var(--brand-dark);
+}
+
+@media (max-width: 768px) {
+  .admin-topbar {
+    padding: 10px 14px;
+  }
+  .admin-tb-search input {
+    width: 130px;
+  }
+}
+
+@media (max-width: 480px) {
+  .admin-tb-title {
+    display: none;
+  }
+  .admin-tb-search {
+    max-width: 140px;
+    padding: 6px 8px;
+  }
+  .admin-tb-search input {
+    width: 90px;
+  }
+  .admin-storefront-btn span {
+    display: none;
+  }
+  .admin-storefront-btn {
+    padding: 8px;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+  }
+}
+

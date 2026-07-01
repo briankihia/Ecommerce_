@@ -130,8 +130,8 @@ export const PostAdModal: React.FC<PostAdModalProps> = ({
 
     setIsUploading(true);
     
-    // Filter out existing HTTP URLs that are preserved in previewUrls
-    const existingUrls = previewUrls.filter((url) => url.startsWith("http"));
+    // Filter out existing HTTP or relative /static URLs that are preserved in previewUrls
+    const existingUrls = previewUrls.filter((url) => url.startsWith("http") || url.startsWith("/static"));
     let uploadedUrls: string[] = [];
 
     // Upload new files first if any are selected
@@ -392,7 +392,7 @@ export const PostAdModal: React.FC<PostAdModalProps> = ({
                       }}
                     >
                       <img
-                        src={url}
+                        src={url.startsWith("/static") ? `${API_URL}${url}` : url}
                         alt={`preview-${index}`}
                         style={{
                           width: "100%",
