@@ -1331,22 +1331,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </div>
 
             <button
-              style={{
-                background: "var(--brand)",
-                color: "#fff",
-                border: "none",
-                borderRadius: "6px",
-                padding: "8px 16px",
-                fontSize: "13px",
-                fontWeight: 600,
-                cursor: "pointer",
-                display: "flex",
-                alignItems: "center",
-                gap: "6px",
-              }}
+              className="btn btn-primary admin-storefront-btn"
               onClick={onBackToMarket}
             >
-              <i className="ti ti-arrow-left" aria-hidden="true"></i> Storefront ↗
+              <i className="ti ti-arrow-left" aria-hidden="true"></i> <span>Storefront ↗</span>
             </button>
           </div>
         </div>
