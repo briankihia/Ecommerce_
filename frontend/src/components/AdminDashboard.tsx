@@ -14,6 +14,7 @@ interface AdminDashboardProps {
   onUpdateOrderStatus: (id: number, status: string) => void;
   onAddListing: (newListing: Listing) => Promise<void>;
   onEditListing: (updatedListing: Listing) => Promise<void>;
+  onRenameCategory: (oldName: string, newName: string) => void;
 }
 
 const API_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
@@ -44,12 +45,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   onUpdateOrderStatus,
   onAddListing,
   onEditListing,
+  onRenameCategory,
 }) => {
   const [adminSearch, setAdminSearch] = useState("");
   const [activeTab, setActiveTab] = useState("Dashboard");
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isAddListingModalOpen, setIsAddListingModalOpen] = useState(false);
   const [editingListing, setEditingListing] = useState<Listing | null>(null);
+
+  // Category creation states
+  const [isAddCategoryModalOpen, setIsAddCategoryModalOpen] = useState(false);
+  const [newCategoryName, setNewCategoryName] = useState("");
+  const [newCategoryEmoji, setNewCategoryEmoji] = useState("🏷️");
+  const [addCategoryError, setAddCategoryError] = useState("");
+  const [isSubmittingCategory, setIsSubmittingCategory] = useState(false);
+  const [editingCategory, setEditingCategory] = useState<Category | null>(null);
 
   // ---- Mock States (Local admin controls) ----
   
@@ -280,6 +290,64 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       setCategories((prev) =>
         prev.map((c) => (c.name === catName ? { ...c, active: !c.active } : c))
       );
+    }
+  };
+
+  // Save Category Handler (Add / Edit)
+  const handleSaveCategory = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newCategoryName.trim()) {
+      setAddCategoryError("Category name is required");
+      return;
+    }
+    if (!newCategoryEmoji.trim()) {
+      setAddCategoryError("Category emoji is required");
+      return;
+    }
+    setIsSubmittingCategory(true);
+    setAddCategoryError("");
+    try {
+      const isEditing = !!editingCategory;
+      const url = isEditing 
+        ? `${API_URL}/api/categories/${encodeURIComponent(editingCategory!.name)}`
+        : `${API_URL}/api/categories`;
+      
+      const response = await fetch(url, {
+        method: isEditing ? "PUT" : "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          name: newCategoryName.trim(),
+          emoji: newCategoryEmoji.trim(),
+          active: isEditing ? editingCategory!.active : true
+        }),
+      });
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.detail || `Failed to ${isEditing ? "edit" : "add"} category`);
+      }
+      const savedCat = await response.json();
+      if (isEditing) {
+        setCategories((prev) =>
+          prev.map((c) => (c.name === editingCategory!.name ? savedCat : c))
+        );
+        if (editingCategory!.name !== savedCat.name) {
+          onRenameCategory(editingCategory!.name, savedCat.name);
+        }
+      } else {
+        setCategories((prev) => [...prev, savedCat]);
+      }
+      setNewCategoryName("");
+      setNewCategoryEmoji("🏷️");
+      setEditingCategory(null);
+      setIsAddCategoryModalOpen(false);
+    } catch (err: any) {
+      console.error(err);
+      setAddCategoryError(err.message || "Failed to save category");
+    } finally {
+      setIsSubmittingCategory(false);
     }
   };
 
@@ -877,8 +945,29 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       case "Categories":
         return (
           <div className="admin-card">
-            <div className="admin-card-head">
+            <div className="admin-card-head" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <span className="admin-card-title">Manage Marketplace Categories</span>
+              <button 
+                className="btn btn-primary"
+                onClick={() => {
+                  setEditingCategory(null);
+                  setAddCategoryError("");
+                  setNewCategoryName("");
+                  setNewCategoryEmoji("🏷️");
+                  setIsAddCategoryModalOpen(true);
+                }}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "6px",
+                  padding: "8px 14px",
+                  fontSize: "13px",
+                  fontWeight: "500",
+                  borderRadius: "6px"
+                }}
+              >
+                <i className="ti ti-plus" aria-hidden="true"></i> Add Category
+              </button>
             </div>
             
             <div className="admin-table-wrap">
@@ -906,6 +995,24 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           </span>
                         </td>
                         <td style={{ textAlign: "right" }}>
+                          <button
+                            className="btn btn-secondary"
+                            style={{
+                              padding: "4px 8px",
+                              fontSize: "11px",
+                              marginRight: "6px",
+                              border: "1px solid #cbd5e1"
+                            }}
+                            onClick={() => {
+                              setEditingCategory(cat);
+                              setNewCategoryName(cat.name);
+                              setNewCategoryEmoji(cat.emoji);
+                              setAddCategoryError("");
+                              setIsAddCategoryModalOpen(true);
+                            }}
+                          >
+                            Edit
+                          </button>
                           <button
                             className="btn"
                             style={{
@@ -1259,6 +1366,98 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         editingListing={editingListing}
         onEditListing={onEditListing}
       />
+      {isAddCategoryModalOpen && (
+        <div className="modal-overlay" onClick={() => {
+          setIsAddCategoryModalOpen(false);
+          setEditingCategory(null);
+        }}>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: "400px" }}>
+            <div className="modal-header">
+              <h3>{editingCategory ? "Edit Category" : "Add New Category"}</h3>
+              <button className="modal-close" onClick={() => {
+                setIsAddCategoryModalOpen(false);
+                setEditingCategory(null);
+              }}>
+                &times;
+              </button>
+            </div>
+            <form onSubmit={handleSaveCategory}>
+              <div className="modal-body">
+                {addCategoryError && (
+                  <div style={{ color: "#b91c1c", backgroundColor: "#fef2f2", padding: "10px", borderRadius: "6px", marginBottom: "16px", fontSize: "13px" }}>
+                    {addCategoryError}
+                  </div>
+                )}
+                <div className="form-group">
+                  <label htmlFor="catName" style={{ fontWeight: 500, marginBottom: "6px", display: "block" }}>Category Name</label>
+                  <input
+                    id="catName"
+                    type="text"
+                    placeholder="e.g. Health & Beauty"
+                    value={newCategoryName}
+                    onChange={(e) => setNewCategoryName(e.target.value)}
+                    required
+                    style={{ width: "100%", padding: "10px", borderRadius: "6px", border: "1px solid var(--border)" }}
+                  />
+                </div>
+                <div className="form-group" style={{ marginTop: "16px" }}>
+                  <label htmlFor="catEmoji" style={{ fontWeight: 500, marginBottom: "6px", display: "block" }}>Visual Emoji</label>
+                  <div style={{ display: "flex", gap: "10px" }}>
+                    <input
+                      id="catEmoji"
+                      type="text"
+                      placeholder="e.g. 💄"
+                      value={newCategoryEmoji}
+                      onChange={(e) => setNewCategoryEmoji(e.target.value)}
+                      required
+                      style={{ width: "80px", padding: "10px", borderRadius: "6px", border: "1px solid var(--border)", textAlign: "center", fontSize: "18px" }}
+                    />
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", alignItems: "center" }}>
+                      {["🏷️", "💄", "👶", "🚲", "🎮", "🐾", "📚", "🥦", "🎸", "⌚"].map(emoji => (
+                        <button
+                          key={emoji}
+                          type="button"
+                          onClick={() => setNewCategoryEmoji(emoji)}
+                          style={{
+                            padding: "6px 8px",
+                            fontSize: "16px",
+                            background: newCategoryEmoji === emoji ? "#e0f2fe" : "#f3f4f6",
+                            border: newCategoryEmoji === emoji ? "1px solid #38bdf8" : "1px solid transparent",
+                            borderRadius: "6px",
+                            cursor: "pointer"
+                          }}
+                        >
+                          {emoji}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div className="modal-footer" style={{ display: "flex", justifyContent: "flex-end", gap: "10px", padding: "16px 20px", borderTop: "1px solid var(--border)" }}>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => {
+                    setIsAddCategoryModalOpen(false);
+                    setEditingCategory(null);
+                  }}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="btn btn-primary"
+                  disabled={isSubmittingCategory}
+                  style={{ display: "flex", alignItems: "center", gap: "6px" }}
+                >
+                  {isSubmittingCategory ? "Saving..." : (editingCategory ? "Save Changes" : "Add Category")}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

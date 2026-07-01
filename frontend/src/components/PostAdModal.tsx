@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import type { Listing } from "../types";
+import type { Listing, Category } from "../types";
 import { CATEGORIES } from "./CategoryBar";
 
 interface PostAdModalProps {
@@ -42,10 +42,28 @@ export const PostAdModal: React.FC<PostAdModalProps> = ({
   const [description, setDescription] = useState("");
   const [promoted, setPromoted] = useState(false);
   
-  // Multiple image upload states
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [previewUrls, setPreviewUrls] = useState<string[]>([]);
   const [isUploading, setIsUploading] = useState(false);
+  const [apiCategories, setApiCategories] = useState<Category[]>([]);
+
+  // Fetch categories on open
+  useEffect(() => {
+    if (isOpen) {
+      const fetchCats = async () => {
+        try {
+          const response = await fetch(`${API_URL}/api/categories`);
+          if (response.ok) {
+            const data = await response.json();
+            setApiCategories(data);
+          }
+        } catch (err) {
+          console.warn("Failed to load categories in modal, fallback to static list:", err);
+        }
+      };
+      fetchCats();
+    }
+  }, [isOpen]);
 
   // Reset or prefill fields on modal open
   useEffect(() => {
@@ -141,7 +159,8 @@ export const PostAdModal: React.FC<PostAdModalProps> = ({
 
     const priceNum = parseInt(priceInput.replace(/[^0-9]/g, "")) || 0;
     const formattedPrice = `KSh ${priceNum.toLocaleString()}`;
-    const emoji = CATEGORY_EMOJIS[category] || "🏷️";
+    const selectedCat = apiCategories.find(c => c.name === category);
+    const emoji = selectedCat?.emoji || CATEGORY_EMOJIS[category] || "🏷️";
     
     let locText = specificLoc.trim();
     if (!locText) {
@@ -243,7 +262,10 @@ export const PostAdModal: React.FC<PostAdModalProps> = ({
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
                 >
-                  {CATEGORIES.filter(c => c !== "All").map((cat) => (
+                  {(apiCategories.length > 0
+                    ? apiCategories.filter(c => c.active && c.name !== "All").map(c => c.name)
+                    : CATEGORIES.filter(c => c !== "All")
+                  ).map((cat) => (
                     <option key={cat} value={cat}>
                       {cat}
                     </option>

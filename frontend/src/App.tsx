@@ -485,6 +485,16 @@ function App() {
     }
   };
 
+  // Rename Category callback
+  const handleRenameCategory = (oldName: string, newName: string) => {
+    setBackendListings((prev) =>
+      prev.map((l) => (l.category === oldName ? { ...l, category: newName } : l))
+    );
+    setListings((prev) =>
+      prev.map((l) => (l.category === oldName ? { ...l, category: newName } : l))
+    );
+  };
+
   // Update Status (Admin Only, passes Token)
   const handleUpdateStatus = async (id: string, newStatus: string) => {
     const listingToUpdate = (isBackendConnected ? backendListings : listings).find(l => l.id === id);
@@ -653,6 +663,7 @@ function App() {
         onUpdateOrderStatus={handleUpdateOrderStatus}
         onAddListing={handleAddListing}
         onEditListing={handleEditListing}
+        onRenameCategory={handleRenameCategory}
       />
     );
   }
