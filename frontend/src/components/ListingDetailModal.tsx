@@ -213,7 +213,7 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
           {contactRevealed ? (
             <div style={{ marginRight: "auto", display: "flex", alignItems: "center", gap: "8px", background: "#f0fdf4", border: "1px solid #bbf7d0", padding: "8px 12px", borderRadius: "6px", fontSize: "13px", color: "#166534" }}>
               <i className="ti ti-phone-call" style={{ fontSize: "16px" }}></i>
-              <strong>+254 700 123456</strong>
+              <strong>0704 041 643</strong>
             </div>
           ) : (
             <button className="btn btn-primary" style={{ marginRight: "auto" }} onClick={() => setContactRevealed(true)}>
