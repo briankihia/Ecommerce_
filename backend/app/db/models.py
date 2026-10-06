@@ -29,6 +29,7 @@ class Listing(Base):
     description = Column(Text, nullable=True)
     status = Column(String, default="active", nullable=False)
     seller = Column(String, default="Admin User", nullable=False)
+    contact = Column(String, nullable=True)
     images = Column(JSON, nullable=True)  # List of image URLs
     time = Column(String, nullable=False)
 

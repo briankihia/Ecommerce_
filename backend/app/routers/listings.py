@@ -112,6 +112,7 @@ def create_listing(
         description=listing_in.description or "",
         status="active",
         seller=listing_in.seller or "Admin User",
+        contact=listing_in.contact or "",
         images=listing_in.images or [],
         time="Just now"
     )

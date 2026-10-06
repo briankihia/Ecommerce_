@@ -37,124 +37,184 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
             
             {/* Visual Carousel if multiple images exist, else default emoji block */}
             {hasImages ? (
-              <div
-                style={{
-                  position: "relative",
-                  width: "100%",
-                  height: "220px",
-                  borderRadius: "8px",
-                  overflow: "hidden",
-                  background: "#f1f5f9",
-                  border: "0.5px solid var(--border)",
-                  marginBottom: "16px",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                <img
-                  src={
-                    listing.images![currentImgIndex].startsWith("/static")
-                      ? `${API_URL}${listing.images![currentImgIndex]}`
-                      : listing.images![currentImgIndex]
-                  }
-                  alt={listing.title}
+              <div>
+                <div
                   style={{
+                    position: "relative",
                     width: "100%",
-                    height: "100%",
-                    objectFit: "contain",
-                    maxHeight: "220px",
+                    height: "360px",
+                    borderRadius: "10px",
+                    overflow: "hidden",
+                    background: "#0f172a",
+                    border: "0.5px solid var(--border)",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    boxShadow: "inset 0 0 20px rgba(0,0,0,0.1)",
                   }}
-                />
+                >
+                  <img
+                    src={
+                      listing.images![currentImgIndex].startsWith("/static")
+                        ? `${API_URL}${listing.images![currentImgIndex]}`
+                        : listing.images![currentImgIndex]
+                    }
+                    alt={listing.title}
+                    style={{
+                      width: "100%",
+                      height: "100%",
+                      objectFit: "contain",
+                      maxHeight: "360px",
+                      imageRendering: "-webkit-optimize-contrast",
+                    }}
+                  />
 
+                  {listing.images!.length > 1 && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setCurrentImgIndex((prev) =>
+                            prev === 0 ? listing.images!.length - 1 : prev - 1
+                          );
+                        }}
+                        style={{
+                          position: "absolute",
+                          left: "10px",
+                          top: "50%",
+                          transform: "translateY(-50%)",
+                          background: "rgba(15, 23, 42, 0.6)",
+                          color: "#fff",
+                          border: "1px solid rgba(255,255,255,0.2)",
+                          borderRadius: "50%",
+                          width: "34px",
+                          height: "34px",
+                          cursor: "pointer",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          fontSize: "20px",
+                          padding: 0,
+                          backdropFilter: "blur(4px)",
+                          transition: "background 0.15s",
+                        }}
+                        aria-label="Previous photo"
+                      >
+                        ‹
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setCurrentImgIndex((prev) =>
+                            prev === listing.images!.length - 1 ? 0 : prev + 1
+                          );
+                        }}
+                        style={{
+                          position: "absolute",
+                          right: "10px",
+                          top: "50%",
+                          transform: "translateY(-50%)",
+                          background: "rgba(15, 23, 42, 0.6)",
+                          color: "#fff",
+                          border: "1px solid rgba(255,255,255,0.2)",
+                          borderRadius: "50%",
+                          width: "34px",
+                          height: "34px",
+                          cursor: "pointer",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          fontSize: "20px",
+                          padding: 0,
+                          backdropFilter: "blur(4px)",
+                          transition: "background 0.15s",
+                        }}
+                        aria-label="Next photo"
+                      >
+                        ›
+                      </button>
+                      <div
+                        style={{
+                          position: "absolute",
+                          bottom: "10px",
+                          left: "50%",
+                          transform: "translateX(-50%)",
+                          display: "flex",
+                          gap: "6px",
+                          background: "rgba(0,0,0,0.4)",
+                          padding: "4px 8px",
+                          borderRadius: "12px",
+                          backdropFilter: "blur(4px)",
+                        }}
+                      >
+                        {listing.images!.map((_, idx) => (
+                          <span
+                            key={idx}
+                            onClick={() => setCurrentImgIndex(idx)}
+                            style={{
+                              width: idx === currentImgIndex ? "16px" : "6px",
+                              height: "6px",
+                              borderRadius: "3px",
+                              backgroundColor:
+                                idx === currentImgIndex
+                                  ? "var(--brand)"
+                                  : "rgba(255, 255, 255, 0.5)",
+                              display: "inline-block",
+                              cursor: "pointer",
+                              transition: "all 0.2s",
+                            }}
+                          ></span>
+                        ))}
+                      </div>
+                    </>
+                  )}
+                </div>
+
+                {/* Clickable thumbnail filmstrip */}
                 {listing.images!.length > 1 && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setCurrentImgIndex((prev) =>
-                          prev === 0 ? listing.images!.length - 1 : prev - 1
-                        );
-                      }}
-                      style={{
-                        position: "absolute",
-                        left: "8px",
-                        top: "50%",
-                        transform: "translateY(-50%)",
-                        background: "rgba(0, 0, 0, 0.4)",
-                        color: "#fff",
-                        border: "none",
-                        borderRadius: "50%",
-                        width: "26px",
-                        height: "26px",
-                        cursor: "pointer",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        fontSize: "16px",
-                        padding: 0,
-                      }}
-                    >
-                      ‹
-                    </button>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setCurrentImgIndex((prev) =>
-                          prev === listing.images!.length - 1 ? 0 : prev + 1
-                        );
-                      }}
-                      style={{
-                        position: "absolute",
-                        right: "8px",
-                        top: "50%",
-                        transform: "translateY(-50%)",
-                        background: "rgba(0, 0, 0, 0.4)",
-                        color: "#fff",
-                        border: "none",
-                        borderRadius: "50%",
-                        width: "26px",
-                        height: "26px",
-                        cursor: "pointer",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        fontSize: "16px",
-                        padding: 0,
-                      }}
-                    >
-                      ›
-                    </button>
-                    <div
-                      style={{
-                        position: "absolute",
-                        bottom: "8px",
-                        left: "50%",
-                        transform: "translateX(-50%)",
-                        display: "flex",
-                        gap: "4px",
-                      }}
-                    >
-                      {listing.images!.map((_, idx) => (
-                        <span
+                  <div
+                    style={{
+                      display: "flex",
+                      gap: "8px",
+                      marginTop: "10px",
+                      overflowX: "auto",
+                      paddingBottom: "2px",
+                    }}
+                  >
+                    {listing.images!.map((imgUrl, idx) => {
+                      const fullUrl = imgUrl.startsWith("/static") ? `${API_URL}${imgUrl}` : imgUrl;
+                      const isActive = idx === currentImgIndex;
+                      return (
+                        <button
                           key={idx}
+                          type="button"
+                          onClick={() => setCurrentImgIndex(idx)}
                           style={{
-                            width: "6px",
-                            height: "6px",
-                            borderRadius: "50%",
-                            backgroundColor:
-                              idx === currentImgIndex
-                                ? "var(--brand)"
-                                : "rgba(255, 255, 255, 0.6)",
-                            display: "inline-block",
-                            transition: "background 0.2s",
+                            width: "64px",
+                            height: "64px",
+                            borderRadius: "8px",
+                            overflow: "hidden",
+                            border: isActive ? "2.5px solid var(--brand)" : "1px solid var(--border)",
+                            background: "#0f172a",
+                            cursor: "pointer",
+                            padding: 0,
+                            flexShrink: 0,
+                            opacity: isActive ? 1 : 0.6,
+                            transition: "all 0.15s ease",
+                            transform: isActive ? "scale(1.02)" : "scale(1)",
                           }}
-                        ></span>
-                      ))}
-                    </div>
-                  </>
+                        >
+                          <img
+                            src={fullUrl}
+                            alt={`Thumbnail ${idx + 1}`}
+                            style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                          />
+                        </button>
+                      );
+                    })}
+                  </div>
                 )}
               </div>
             ) : (
@@ -188,15 +248,25 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
               </div>
               <div className="info-item">
                 <span className="info-label">Seller Type</span>
-                <span className="info-val">{listing.sellerType}s</span>
+                <span className="info-val">{listing.sellerType}s ({listing.seller || "Verified Seller"})</span>
+              </div>
+              <div className="info-item">
+                <span className="info-label">Seller Contact</span>
+                <span className="info-val" style={{ display: "flex", alignItems: "center", gap: "4px", color: "var(--brand)", fontWeight: 600 }}>
+                  <i className="ti ti-phone" aria-hidden="true"></i> {listing.contact || "0704 041 643"}
+                </span>
+              </div>
+              <div className="info-item">
+                <span className="info-label">Category</span>
+                <span className="info-val">{listing.category}</span>
               </div>
               <div className="info-item">
                 <span className="info-label">Posted</span>
                 <span className="info-val">{listing.time}</span>
               </div>
               <div className="info-item">
-                <span className="info-label">Category</span>
-                <span className="info-val">{listing.category}</span>
+                <span className="info-label">Condition</span>
+                <span className="info-val">{listing.badge}</span>
               </div>
             </div>
 
@@ -209,15 +279,72 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
           </div>
         </div>
 
-        <div className="modal-footer" style={{ gap: "10px" }}>
+        <div className="modal-footer" style={{ gap: "10px", flexWrap: "wrap", alignItems: "center" }}>
           {contactRevealed ? (
-            <div style={{ marginRight: "auto", display: "flex", alignItems: "center", gap: "8px", background: "#f0fdf4", border: "1px solid #bbf7d0", padding: "8px 12px", borderRadius: "6px", fontSize: "13px", color: "#166534" }}>
-              <i className="ti ti-phone-call" style={{ fontSize: "16px" }}></i>
-              <strong>0704 041 643</strong>
+            <div style={{ marginRight: "auto", display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+              {(() => {
+                const rawContact = listing.contact || "0704 041 643";
+                const telHref = rawContact.replace(/[^0-9+]/g, "");
+                const digits = rawContact.replace(/[^0-9]/g, "");
+                const waNumber = digits.startsWith("0") ? `254${digits.slice(1)}` : (digits.startsWith("254") ? digits : `254${digits}`);
+                const waText = encodeURIComponent(`Hi, I am interested in your listing: "${listing.title}" on Beta Market.`);
+
+                return (
+                  <>
+                    <a
+                      href={`tel:${telHref}`}
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "6px",
+                        background: "#f0fdf4",
+                        border: "1px solid #bbf7d0",
+                        padding: "7px 12px",
+                        borderRadius: "6px",
+                        fontSize: "13px",
+                        color: "#166534",
+                        fontWeight: 600,
+                        textDecoration: "none",
+                      }}
+                      title="Click to call seller"
+                    >
+                      <i className="ti ti-phone-call" style={{ fontSize: "15px" }}></i>
+                      {rawContact}
+                    </a>
+
+                    <a
+                      href={`https://wa.me/${waNumber}?text=${waText}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "6px",
+                        background: "#25D366",
+                        border: "1px solid #20bd5a",
+                        padding: "7px 12px",
+                        borderRadius: "6px",
+                        fontSize: "13px",
+                        color: "#ffffff",
+                        fontWeight: 600,
+                        textDecoration: "none",
+                      }}
+                      title="Chat on WhatsApp"
+                    >
+                      <i className="ti ti-brand-whatsapp" style={{ fontSize: "16px" }}></i>
+                      WhatsApp
+                    </a>
+                  </>
+                );
+              })()}
             </div>
           ) : (
-            <button className="btn btn-primary" style={{ marginRight: "auto" }} onClick={() => setContactRevealed(true)}>
-              Show Contact Info
+            <button
+              className="btn btn-primary"
+              style={{ marginRight: "auto", display: "inline-flex", alignItems: "center", gap: "6px" }}
+              onClick={() => setContactRevealed(true)}
+            >
+              <i className="ti ti-phone" aria-hidden="true"></i> Show Contact Info
             </button>
           )}
 

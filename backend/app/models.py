@@ -16,6 +16,7 @@ class ListingBase(BaseModel):
     description: Optional[str] = Field(default="", description="Detailed description of the listing")
     status: str = Field(default="active", description="Listing status: active, pending, flagged, removed")
     seller: str = Field(default="Admin User", description="Name of the seller")
+    contact: Optional[str] = Field(default="", description="Seller phone or WhatsApp number")
     images: Optional[List[str]] = Field(default=[], description="List of product image URLs")
 
 class ListingCreate(ListingBase):
@@ -41,6 +42,7 @@ class ListingUpdate(BaseModel):
     category: Optional[str] = None
     sellerType: Optional[str] = None
     description: Optional[str] = None
+    contact: Optional[str] = None
     status: Optional[str] = None
     images: Optional[List[str]] = None
 

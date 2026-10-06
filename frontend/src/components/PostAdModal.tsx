@@ -39,6 +39,7 @@ export const PostAdModal: React.FC<PostAdModalProps> = ({
   const [locationKey, setLocationKey] = useState("Nairobi");
   const [specificLoc, setSpecificLoc] = useState("");
   const [sellerType, setSellerType] = useState<"Individual" | "Shop">("Individual");
+  const [contact, setContact] = useState("");
   const [description, setDescription] = useState("");
   const [promoted, setPromoted] = useState(false);
   
@@ -77,6 +78,7 @@ export const PostAdModal: React.FC<PostAdModalProps> = ({
         setLocationKey(editingListing.locationKey);
         setSpecificLoc(editingListing.loc);
         setSellerType(editingListing.sellerType);
+        setContact(editingListing.contact || "");
         setDescription(editingListing.description || "");
         setPromoted(editingListing.promoted || false);
         setSelectedFiles([]);
@@ -89,6 +91,7 @@ export const PostAdModal: React.FC<PostAdModalProps> = ({
         setLocationKey("Nairobi");
         setSpecificLoc("");
         setSellerType("Individual");
+        setContact("");
         setDescription("");
         setPromoted(false);
         setSelectedFiles([]);
@@ -185,6 +188,7 @@ export const PostAdModal: React.FC<PostAdModalProps> = ({
           promoted,
           category,
           sellerType,
+          contact: contact.trim(),
           description,
           images: finalImages,
         };
@@ -205,6 +209,7 @@ export const PostAdModal: React.FC<PostAdModalProps> = ({
           promoted,
           category,
           sellerType,
+          contact: contact.trim(),
           description,
           images: finalImages,
         };
@@ -327,6 +332,17 @@ export const PostAdModal: React.FC<PostAdModalProps> = ({
                   onChange={(e) => setSpecificLoc(e.target.value)}
                 />
               </div>
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="contact">Seller Contact / WhatsApp Phone</label>
+              <input
+                id="contact"
+                type="tel"
+                placeholder="e.g. 0704 041 643 or +254 704 041 643"
+                value={contact}
+                onChange={(e) => setContact(e.target.value)}
+              />
             </div>
 
             <div className="form-group">

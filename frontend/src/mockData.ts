@@ -1,6 +1,6 @@
 import type { Listing } from "./types";
 
-export const initialListings: Listing[] = [
+const rawListings: Listing[] = [
   // Phones & Tablets (Original Items)
   {
     id: "1",
@@ -345,3 +345,8 @@ export const initialListings: Listing[] = [
     description: "Rich organic manure/fertilizer packed in 50kg bags. Promotes fast crop root development, improves soil texture, and maximizes crop yields. Bulk orders enjoy discounts."
   }
 ];
+
+export const initialListings: Listing[] = rawListings.map((l) => ({
+  ...l,
+  contact: l.contact || "0704 041 643",
+}));

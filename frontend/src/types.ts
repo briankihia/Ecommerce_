@@ -14,6 +14,7 @@ export interface Listing {
   description?: string;
   status?: string;
   seller?: string;
+  contact?: string;
   images?: string[]; // Multiple image URLs
 }
 

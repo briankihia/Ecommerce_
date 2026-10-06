@@ -1,4 +1,5 @@
 from sqlalchemy.orm import Session
+from sqlalchemy import text
 
 from app.db.session import engine, Base
 from app.db.models import User, Listing, Category
@@ -8,6 +9,14 @@ from app.core.security import get_password_hash
 def init_db(db: Session):
     # 1. Create tables if they do not exist
     Base.metadata.create_all(bind=engine)
+
+    # 1.1 Ensure newly added columns exist in existing PostgreSQL tables
+    try:
+        with engine.connect() as conn:
+            conn.execute(text("ALTER TABLE listings ADD COLUMN IF NOT EXISTS contact VARCHAR;"))
+            conn.commit()
+    except Exception as e:
+        print("Schema migration note:", e)
 
     # 2. Seed Default Admin User
     admin_user = db.query(User).filter(User.email == "admin@market.co.ke").first()
@@ -43,6 +52,7 @@ def init_db(db: Session):
                 description=item.get("description", ""),
                 status=item.get("status", "active"),
                 seller=item.get("seller", "AutoHub KE" if item.get("promoted") else "James M."),
+                contact=item.get("contact", "0704 041 643"),
                 images=item.get("images", []),
                 time=item["time"]
             )
