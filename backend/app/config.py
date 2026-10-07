@@ -12,7 +12,7 @@ if os.path.exists(env_path):
                 os.environ.setdefault(key, val)
 
 class Settings:
-    PROJECT_NAME: str = "Classifieds Market API"
+    PROJECT_NAME: str = "QualityBei API"
     VERSION: str = "1.0.0"
     API_V1_STR: str = "/api"
     

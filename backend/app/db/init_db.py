@@ -19,18 +19,18 @@ def init_db(db: Session):
         print("Schema migration note:", e)
 
     # 2. Seed Default Admin User
-    admin_user = db.query(User).filter(User.email == "admin@market.co.ke").first()
+    admin_user = db.query(User).filter(User.email.in_(["admin@qualitybei.co.ke", "admin@market.co.ke"])).first()
     if not admin_user:
         hashed_password = get_password_hash("adminpassword123")
         db_admin = User(
-            email="admin@market.co.ke",
+            email="admin@qualitybei.co.ke",
             hashed_password=hashed_password,
             role="admin",
             status="active"
         )
         db.add(db_admin)
         db.commit()
-        print("Seeded default admin user: admin@market.co.ke / adminpassword123")
+        print("Seeded default admin user: admin@qualitybei.co.ke / adminpassword123")
 
     # 3. Seed Mock Listings if table is empty
     listings_count = db.query(Listing).count()

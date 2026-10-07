@@ -81,7 +81,7 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({ onLoginSuccess, onBackTo
             <i className="ti ti-lock" style={{ color: "#fff", fontSize: "22px" }} aria-hidden="true"></i>
           </div>
           <h3 style={{ fontSize: "20px", fontWeight: 700, color: "var(--text-primary)", margin: 0 }}>
-            Market Admin Sign In
+            QualityBei Admin Sign In
           </h3>
           <p style={{ fontSize: "13px", color: "var(--text-muted)", marginTop: "4px" }}>
             Enter credentials to access moderation control panel
@@ -112,7 +112,7 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({ onLoginSuccess, onBackTo
             </label>
             <input
               type="email"
-              placeholder="e.g. admin@market.co.ke"
+              placeholder="e.g. admin@qualitybei.co.ke"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required

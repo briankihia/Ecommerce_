@@ -287,7 +287,7 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
                 const telHref = rawContact.replace(/[^0-9+]/g, "");
                 const digits = rawContact.replace(/[^0-9]/g, "");
                 const waNumber = digits.startsWith("0") ? `254${digits.slice(1)}` : (digits.startsWith("254") ? digits : `254${digits}`);
-                const waText = encodeURIComponent(`Hi, I am interested in your listing: "${listing.title}" on Beta Market.`);
+                const waText = encodeURIComponent(`Hi, I am interested in your listing: "${listing.title}" on QualityBei.`);
 
                 return (
                   <>

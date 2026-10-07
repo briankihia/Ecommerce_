@@ -104,7 +104,7 @@ function App() {
     ]);
   };
 
-  const handleLoginSuccess = (newToken: string, email: string = "admin@market.co.ke") => {
+  const handleLoginSuccess = (newToken: string, email: string = "admin@qualitybei.co.ke") => {
     localStorage.setItem("admin_token", newToken);
     localStorage.setItem("user_token", newToken);
     localStorage.setItem("user_email", email);
@@ -673,7 +673,7 @@ function App() {
   // Render Public Marketplace View
   return (
     <>
-      <h2 className="sr-only">Custom green-branded classifieds marketplace UI</h2>
+      <h2 className="sr-only">QualityBei - Online Classifieds Marketplace UI</h2>
 
       {/* Topbar Component */}
       <Topbar

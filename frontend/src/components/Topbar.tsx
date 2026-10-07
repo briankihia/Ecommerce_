@@ -38,7 +38,7 @@ export const Topbar: React.FC<TopbarProps> = ({
           <i className="ti ti-tag" aria-hidden="true"></i>
         </div>
         <div className="logo-text">
-          Mark<span>et</span>
+          Quality<span>Bei</span>
         </div>
       </div>
       

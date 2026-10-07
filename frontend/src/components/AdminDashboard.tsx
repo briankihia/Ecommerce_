@@ -132,8 +132,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
   // 4. System Settings
   const [settings, setSettings] = useState({
-    siteName: "Classifieds Market",
-    supportEmail: "support@classifieds.co.ke",
+    siteName: "QualityBei",
+    supportEmail: "support@qualitybei.co.ke",
     allowPostings: true,
     maintenanceMode: false,
     maxPriceLimit: "10000000",
@@ -1190,7 +1190,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             <i className="ti ti-tag" aria-hidden="true"></i>
           </div>
           <div className="admin-s-logo-name">
-            Mark<span>et</span> <span style={{ color: "#555", fontSize: "11px", fontWeight: 400 }}>admin</span>
+            Quality<span>Bei</span> <span style={{ color: "#555", fontSize: "11px", fontWeight: 400 }}>admin</span>
           </div>
         </div>
 
