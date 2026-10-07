@@ -24,7 +24,8 @@ class Settings:
         if origin.strip()
     ]
 
-    DATABASE_URL: str = os.environ.get("DATABASE_URL")
+    _db_url: str = os.environ.get("DATABASE_URL", "")
+    DATABASE_URL: str = _db_url.replace("postgres://", "postgresql://", 1) if _db_url.startswith("postgres://") else _db_url
     JWT_SECRET_KEY: str = os.environ.get("JWT_SECRET_KEY", "454fa3cbb89be5a73ad1fbd3bf7e45ad12c3f8ee4030438cfebdfad89dbe7e14")
     JWT_ALGORITHM: str = os.environ.get("JWT_ALGORITHM", "HS256")
     ACCESS_TOKEN_EXPIRE_MINUTES: int = int(os.environ.get("ACCESS_TOKEN_EXPIRE_MINUTES", 120))
