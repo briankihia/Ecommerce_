@@ -6,7 +6,7 @@ interface UserAuthModalProps {
   onAuthSuccess: (token: string, email: string) => void;
 }
 
-import { API_URL, GOOGLE_CLIENT_ID } from "../config";
+import { API_URL, GOOGLE_CLIENT_ID, safeFetchJson } from "../config";
 
 export const UserAuthModal: React.FC<UserAuthModalProps> = ({
   isOpen,
@@ -32,17 +32,26 @@ export const UserAuthModal: React.FC<UserAuthModalProps> = ({
             g.accounts.id.initialize({
               client_id: GOOGLE_CLIENT_ID,
               callback: handleGoogleCredentialResponse,
+              auto_select: false,
+              cancel_on_tap_outside: true,
             });
-            g.accounts.id.renderButton(
-              document.getElementById("google-gsi-signin-btn"),
-              { 
-                theme: "outline", 
-                size: "large", 
-                width: 324,
-                text: "signin_with",
-                shape: "rectangular"
+            // Ensure DOM element is ready before rendering button
+            setTimeout(() => {
+              const btnContainer = document.getElementById("google-gsi-signin-btn");
+              if (btnContainer) {
+                btnContainer.innerHTML = "";
+                g.accounts.id.renderButton(
+                  btnContainer,
+                  { 
+                    theme: "outline", 
+                    size: "large", 
+                    width: 324,
+                    text: "signin_with",
+                    shape: "rectangular"
+                  }
+                );
               }
-            );
+            }, 60);
           }
         } catch (err) {
           console.error("Failed to render Google Sign-In button:", err);
@@ -78,10 +87,7 @@ export const UserAuthModal: React.FC<UserAuthModalProps> = ({
         body: JSON.stringify({ token: response.credential }),
       });
 
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.detail || "Google authentication failed");
-      }
+      const data = await safeFetchJson<{ access_token: string; token_type: string }>(res);
 
       // Fetch user profile to retrieve the verified email address
       const meRes = await fetch(`${API_URL}/api/auth/me`, {
@@ -89,10 +95,7 @@ export const UserAuthModal: React.FC<UserAuthModalProps> = ({
           "Authorization": `Bearer ${data.access_token}`,
         },
       });
-      if (!meRes.ok) {
-        throw new Error("Failed to retrieve user profile");
-      }
-      const meData = await meRes.json();
+      const meData = await safeFetchJson<{ email: string }>(meRes);
 
       onAuthSuccess(data.access_token, meData.email);
       onClose();
