@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import type { Listing } from "../types";
+import { API_URL } from "../config";
 
 interface ShareModalProps {
   listing: Listing | null;
@@ -124,7 +125,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
           >
             {listing.images && listing.images.length > 0 ? (
               <img
-                src={listing.images[0].startsWith("/static") ? `${import.meta.env.VITE_API_URL || "http://127.0.0.1:8000"}${listing.images[0]}` : listing.images[0]}
+                src={listing.images[0].startsWith("/static") ? `${API_URL}${listing.images[0]}` : listing.images[0]}
                 alt={listing.title}
                 style={{ width: "100%", height: "100%", objectFit: "cover" }}
               />

@@ -6,8 +6,7 @@ interface UserAuthModalProps {
   onAuthSuccess: (token: string, email: string) => void;
 }
 
-const API_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
-const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || "";
+import { API_URL, GOOGLE_CLIENT_ID } from "../config";
 
 export const UserAuthModal: React.FC<UserAuthModalProps> = ({
   isOpen,

@@ -12,10 +12,10 @@ import { OrderPlacementModal } from "./components/OrderPlacementModal";
 import { UserAuthModal } from "./components/UserAuthModal";
 import { MyOrdersModal } from "./components/MyOrdersModal";
 import { initialListings } from "./mockData";
+import { API_URL } from "./config";
 import type { Listing, FilterState, Order, Category } from "./types";
 
 const ITEMS_PER_PAGE = 6;
-const API_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 
 function App() {
   // Navigation view state: "market" | "admin"

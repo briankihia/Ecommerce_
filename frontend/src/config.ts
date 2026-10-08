@@ -1,0 +1,9 @@
+// Centralized environment & API configuration
+export const API_URL =
+  import.meta.env.VITE_API_URL !== undefined && import.meta.env.VITE_API_URL !== ""
+    ? import.meta.env.VITE_API_URL.replace(/\/+$/, "")
+    : import.meta.env.DEV
+    ? "http://127.0.0.1:8000"
+    : "";
+
+export const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || "";
