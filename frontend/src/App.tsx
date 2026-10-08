@@ -12,7 +12,7 @@ import { OrderPlacementModal } from "./components/OrderPlacementModal";
 import { UserAuthModal } from "./components/UserAuthModal";
 import { MyOrdersModal } from "./components/MyOrdersModal";
 import { initialListings } from "./mockData";
-import { API_URL } from "./config";
+import { API_URL, safeFetchJson } from "./config";
 import type { Listing, FilterState, Order, Category } from "./types";
 
 const ITEMS_PER_PAGE = 6;
@@ -129,7 +129,7 @@ function App() {
       try {
         const response = await fetch(`${API_URL}/api/listings/${targetId}`);
         if (response.ok) {
-          const single = await response.json();
+          const single = await safeFetchJson<Listing>(response);
           setSelectedListing(single);
         }
       } catch (err) {
@@ -250,7 +250,7 @@ function App() {
       try {
         const response = await fetch(`${API_URL}/api/categories`);
         if (response.ok) {
-          const data = await response.json();
+          const data = await safeFetchJson<Category[]>(response);
           setDbCategories(data);
         }
       } catch (err) {
@@ -308,7 +308,7 @@ function App() {
         if (!response.ok) {
           throw new Error("HTTP error " + response.status);
         }
-        const data = await response.json();
+        const data = await safeFetchJson<Listing[]>(response);
         setBackendListings(data);
         setIsBackendConnected(true);
       } catch (err) {
@@ -335,7 +335,7 @@ function App() {
         if (!response.ok) {
           throw new Error("Failed to fetch orders");
         }
-        const data = await response.json();
+        const data = await safeFetchJson<Order[]>(response);
         setOrders(Array.isArray(data) ? data : []);
       } catch (err) {
         console.error("Could not fetch orders list:", err);
