@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import type { Listing } from "../types";
+import { ShareModal } from "./ShareModal";
 
 interface ListingDetailModalProps {
   listing: Listing | null;
@@ -16,6 +17,7 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
 }) => {
   const [contactRevealed, setContactRevealed] = useState(false);
   const [currentImgIndex, setCurrentImgIndex] = useState(0);
+  const [isShareOpen, setIsShareOpen] = useState(false);
 
   if (!listing) return null;
 
@@ -23,14 +25,38 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
   const hasImages = listing.images && listing.images.length > 0;
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-        <div className="modal-header">
-          <h3>Ad Details</h3>
-          <button className="modal-close" onClick={onClose} aria-label="Close modal">
-            <i className="ti ti-x" aria-hidden="true"></i>
-          </button>
-        </div>
+    <>
+      <div className="modal-overlay" onClick={onClose}>
+        <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+          <div className="modal-header">
+            <h3>Ad Details</h3>
+            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+              <button
+                type="button"
+                onClick={() => setIsShareOpen(true)}
+                style={{
+                  background: "var(--brand-light)",
+                  border: "1px solid #bbf7d0",
+                  borderRadius: "6px",
+                  padding: "5px 12px",
+                  fontSize: "12px",
+                  fontWeight: 600,
+                  cursor: "pointer",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "5px",
+                  color: "var(--brand-dark)",
+                }}
+                title="Share listing to WhatsApp or copy link"
+              >
+                <i className="ti ti-share" style={{ fontSize: "14px" }}></i>
+                Share
+              </button>
+              <button className="modal-close" onClick={onClose} aria-label="Close modal">
+                <i className="ti ti-x" aria-hidden="true"></i>
+              </button>
+            </div>
+          </div>
 
         <div className="modal-body">
           <div className="detail-layout">
@@ -365,11 +391,27 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
             <i className="ti ti-shopping-cart" aria-hidden="true"></i> Place Order 📦
           </button>
 
+          <button
+            className="btn btn-secondary"
+            style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
+            onClick={() => setIsShareOpen(true)}
+            title="Share this product"
+          >
+            <i className="ti ti-share" aria-hidden="true"></i> Share
+          </button>
+
           <button className="btn btn-secondary" onClick={onClose}>
             Close
           </button>
         </div>
       </div>
     </div>
-  );
+
+    <ShareModal
+      isOpen={isShareOpen}
+      listing={listing}
+      onClose={() => setIsShareOpen(false)}
+    />
+  </>
+);
 };

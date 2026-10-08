@@ -85,9 +85,73 @@ function App() {
   const [isPostModalOpen, setIsPostModalOpen] = useState(false);
   const [selectedListing, setSelectedListing] = useState<Listing | null>(null);
   
+  // Open Listing Detail Modal with URL query sync (?listing=id)
+  const handleOpenListingDetail = (listing: Listing) => {
+    setSelectedListing(listing);
+    const url = new URL(window.location.href);
+    url.searchParams.set("listing", listing.id);
+    window.history.pushState({ listingId: listing.id }, "", url.toString());
+  };
+
+  // Close Listing Detail Modal and clear ?listing from URL
+  const handleCloseListingDetail = () => {
+    setSelectedListing(null);
+    const url = new URL(window.location.href);
+    url.searchParams.delete("listing");
+    url.searchParams.delete("item");
+    url.searchParams.delete("product");
+    const newPath = url.pathname + (url.search ? url.search : "");
+    window.history.pushState({}, "", newPath);
+  };
+
   // Order checkout flow modal states
   const [isOrderModalOpen, setIsOrderModalOpen] = useState(false);
   const [orderTargetListing, setOrderTargetListing] = useState<Listing | null>(null);
+
+  // Deep Link URL Listener on Initial Load and Browser Navigation (Back / Forward)
+  useEffect(() => {
+    const handleCheckUrlParam = async () => {
+      const params = new URLSearchParams(window.location.search);
+      const targetId = params.get("listing") || params.get("item") || params.get("product");
+      if (!targetId) {
+        return;
+      }
+
+      // 1. Check in currently loaded listings state
+      const allAvailable = backendListings.length > 0 ? backendListings : listings;
+      const found = allAvailable.find((l) => String(l.id) === String(targetId));
+      if (found) {
+        setSelectedListing(found);
+        return;
+      }
+
+      // 2. Fetch directly from backend endpoint if not in active state/pagination
+      try {
+        const response = await fetch(`${API_URL}/api/listings/${targetId}`);
+        if (response.ok) {
+          const single = await response.json();
+          setSelectedListing(single);
+        }
+      } catch (err) {
+        console.warn("Could not load product for ID from URL:", targetId, err);
+      }
+    };
+
+    handleCheckUrlParam();
+
+    const onPopState = () => {
+      const params = new URLSearchParams(window.location.search);
+      const targetId = params.get("listing") || params.get("item") || params.get("product");
+      if (!targetId) {
+        setSelectedListing(null);
+      } else {
+        handleCheckUrlParam();
+      }
+    };
+
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, [backendListings, listings]);
 
   // Recent activity logs state
   const [activities, setActivities] = useState<Array<{ color: string; text: string; time: string }>>([
@@ -753,7 +817,7 @@ function App() {
               listings={paginatedListings}
               likedIds={likedIds}
               onLikeToggle={handleLikeToggle}
-              onListingClick={(item) => setSelectedListing(item)}
+              onListingClick={handleOpenListingDetail}
               viewMode={viewMode}
             />
           )}
@@ -790,9 +854,9 @@ function App() {
       {/* Ad Details Modal */}
       <ListingDetailModal
         listing={selectedListing}
-        onClose={() => setSelectedListing(null)}
+        onClose={handleCloseListingDetail}
         onPlaceOrderClick={(item) => {
-          setSelectedListing(null); // close detail modal
+          handleCloseListingDetail(); // close detail modal and sync URL
           setOrderTargetListing(item);
           if (!userToken) {
             setIsAuthModalOpen(true);

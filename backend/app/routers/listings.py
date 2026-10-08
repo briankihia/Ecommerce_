@@ -1,4 +1,5 @@
-from fastapi import APIRouter, Query, HTTPException, status, Depends
+from fastapi import APIRouter, Query, HTTPException, status, Depends, Request
+from fastapi.responses import HTMLResponse
 from sqlalchemy.orm import Session
 from sqlalchemy import or_
 from typing import List, Optional
@@ -82,6 +83,81 @@ def get_listings(
         query = query.order_by(DBListing.priceVal.desc())
 
     return query.all()
+
+@router.get("/{listing_id}", response_model=Listing)
+def get_single_listing(
+    listing_id: str,
+    db: Session = Depends(get_db)
+):
+    db_listing = db.query(DBListing).filter(DBListing.id == listing_id).first()
+    if not db_listing:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Listing with ID {listing_id} not found"
+        )
+    return db_listing
+
+@router.get("/{listing_id}/share", response_class=HTMLResponse)
+def get_listing_share_preview(
+    listing_id: str,
+    request: Request,
+    db: Session = Depends(get_db)
+):
+    db_listing = db.query(DBListing).filter(DBListing.id == listing_id).first()
+    if not db_listing:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Listing with ID {listing_id} not found"
+        )
+    
+    img_url = ""
+    if db_listing.images and len(db_listing.images) > 0:
+        raw_img = db_listing.images[0]
+        if raw_img.startswith("http://") or raw_img.startswith("https://"):
+            img_url = raw_img
+        elif raw_img.startswith("/"):
+            base = str(request.base_url).rstrip("/")
+            img_url = f"{base}{raw_img}"
+        else:
+            base = str(request.base_url).rstrip("/")
+            img_url = f"{base}/{raw_img}"
+            
+    title = f"{db_listing.title} - {db_listing.price} | QualityBei"
+    description = f"{db_listing.loc} • {db_listing.category}. {db_listing.description or 'View more photos and order on QualityBei marketplace.'}"
+    
+    html_content = f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{title}</title>
+    
+    <!-- Open Graph / WhatsApp / Facebook Preview Tags -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="QualityBei" />
+    <meta property="og:title" content="{title}" />
+    <meta property="og:description" content="{description}" />
+    {f'<meta property="og:image" content="{img_url}" />' if img_url else ''}
+    
+    <!-- Twitter Preview Tags -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="{title}" />
+    <meta name="twitter:description" content="{description}" />
+    {f'<meta name="twitter:image" content="{img_url}" />' if img_url else ''}
+
+    <!-- Instant Forward to Frontend App -->
+    <script>
+        window.location.href = "/?listing={listing_id}";
+    </script>
+    <meta http-equiv="refresh" content="0; url=/?listing={listing_id}">
+</head>
+<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; text-align: center; padding: 40px; color: #333;">
+    <h2 style="color: #1a7f4b;">{title}</h2>
+    <p style="color: #666;">{description}</p>
+    <p>Loading listing details... If you are not redirected automatically, <a href="/?listing={listing_id}" style="color: #1a7f4b; font-weight: bold;">click here</a>.</p>
+</body>
+</html>"""
+    return HTMLResponse(content=html_content)
 
 @router.post("", response_model=Listing, status_code=status.HTTP_201_CREATED)
 def create_listing(
