@@ -126,8 +126,13 @@ export const PostAdModal: React.FC<PostAdModalProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title || !priceInput) {
+    if (!title.trim() || !priceInput.trim()) {
       alert("Please fill in the title and price.");
+      return;
+    }
+
+    if (!contact.trim()) {
+      alert("Please enter the seller contact / WhatsApp phone number.");
       return;
     }
 
@@ -335,13 +340,16 @@ export const PostAdModal: React.FC<PostAdModalProps> = ({
             </div>
 
             <div className="form-group">
-              <label htmlFor="contact">Seller Contact / WhatsApp Phone</label>
+              <label htmlFor="contact">
+                Seller Contact / WhatsApp Phone <span style={{ color: "var(--brand)" }}>*</span>
+              </label>
               <input
                 id="contact"
                 type="tel"
-                placeholder="e.g. 0704 041 643 or +254 704 041 643"
+                placeholder="e.g. 0712 345 678 or +254 712 345 678"
                 value={contact}
                 onChange={(e) => setContact(e.target.value)}
+                required
               />
             </div>
 

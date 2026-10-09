@@ -348,5 +348,5 @@ const rawListings: Listing[] = [
 
 export const initialListings: Listing[] = rawListings.map((l) => ({
   ...l,
-  contact: l.contact || "0704 041 643",
+  contact: l.contact || "",
 }));

@@ -610,6 +610,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <tr>
                     <th>Title</th>
                     <th>Seller</th>
+                    <th>Contact</th>
                     <th>Category</th>
                     <th>Price</th>
                     <th>Location</th>
@@ -629,6 +630,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           <span className="admin-avatar-sm">{(listing.seller || "AD").slice(0, 2).toUpperCase()}</span>
                           {listing.seller || "Admin User"}
                         </div>
+                      </td>
+                      <td>
+                        {listing.contact ? (
+                          <span style={{ fontSize: "12px", color: "var(--brand)", fontWeight: 600 }}>
+                            {listing.contact}
+                          </span>
+                        ) : (
+                          <span style={{ color: "var(--text-muted)", fontSize: "11px" }}>None</span>
+                        )}
                       </td>
                       <td>{listing.category}</td>
                       <td style={{ fontWeight: 600, color: "var(--brand-dark)" }}>{listing.price}</td>

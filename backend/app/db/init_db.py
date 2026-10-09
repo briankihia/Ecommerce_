@@ -52,7 +52,7 @@ def init_db(db: Session):
                 description=item.get("description", ""),
                 status=item.get("status", "active"),
                 seller=item.get("seller", "AutoHub KE" if item.get("promoted") else "James M."),
-                contact=item.get("contact", "0704 041 643"),
+                contact=item.get("contact", ""),
                 images=item.get("images", []),
                 time=item["time"]
             )

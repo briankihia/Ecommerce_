@@ -279,7 +279,7 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
               <div className="info-item">
                 <span className="info-label">Seller Contact</span>
                 <span className="info-val" style={{ display: "flex", alignItems: "center", gap: "4px", color: "var(--brand)", fontWeight: 600 }}>
-                  <i className="ti ti-phone" aria-hidden="true"></i> {listing.contact || "0704 041 643"}
+                  <i className="ti ti-phone" aria-hidden="true"></i> {listing.contact ? listing.contact.trim() : "Not provided"}
                 </span>
               </div>
               <div className="info-item">
@@ -309,7 +309,15 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
           {contactRevealed ? (
             <div style={{ marginRight: "auto", display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
               {(() => {
-                const rawContact = listing.contact || "0704 041 643";
+                const rawContact = listing.contact ? listing.contact.trim() : "";
+                if (!rawContact) {
+                  return (
+                    <span style={{ fontSize: "13px", color: "var(--text-muted)", display: "inline-flex", alignItems: "center", gap: "4px" }}>
+                      <i className="ti ti-info-circle"></i> Contact number not provided
+                    </span>
+                  );
+                }
+
                 const telHref = rawContact.replace(/[^0-9+]/g, "");
                 const digits = rawContact.replace(/[^0-9]/g, "");
                 const waNumber = digits.startsWith("0") ? `254${digits.slice(1)}` : (digits.startsWith("254") ? digits : `254${digits}`);
